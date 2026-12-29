@@ -94,7 +94,7 @@
         <mxCell id="10" value="AR-B2 / AR-B8 · Revenue by Borough × Vendor&#10;All 5 NYC boroughs explicit (no hiding Staten Island)&#10;CMT / VTS highlighted; CMT under-report note&#10;Source: pbi_zone_vendor_time" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#475569;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="30" y="134" width="620" height="340" as="geometry" />
         </mxCell>
-        <mxCell id="11" value="AR-B6 · Top 15 Zones Transport Performance&#10;Trips | Pax | Revenue | RPT | Avg Dist | Speed | Tip % | Invalid %&#10;Source: pbi_zone_spatial + pbi_zone_vendor_time" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#475569;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+        <mxCell id="11" value="AR-B6 · Borough &amp; Zone Transport Performance (Scrollable; Default Top-N)&#10;Trips | Pax | Revenue | RPT | Avg Dist | Speed | Tip % | Invalid %&#10;Source: pbi_zone_vendor_time (Vendor-filtered KPIs; Pickup/DO totals from pbi_zone_spatial)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#475569;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="675" y="134" width="895" height="340" as="geometry" />
         </mxCell>
         <mxCell id="12" value="AR-A5b · Revenue by Borough × Year-Month Matrix&#10;Rows: Manhattan, Queens, Brooklyn, Bronx, Staten Island, EWR, Unk, N/A&#10;Cols: 2024-01 .. 2025-12 (+ ex-CBD toggle)&#10;Source: pbi_zone_vendor_time" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#475569;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
@@ -135,16 +135,16 @@
         <mxCell id="9" value="Global Slicers: [Year] [Year-Month] [Borough: 5 NYC + EWR/Unk/N/A] [Vendor: Core CMT/VTS + Myle/Helix]" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#0f172a;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="1140" y="78" width="430" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="10" value="AR-B3 · Payment Type Share by Borough &amp; Zone (100% Stacked Bar)&#10;Drill: Borough -&gt; Zone | Shows Flex Fare surge&#10;Source: pbi_payment_zone_month" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#475569;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+        <mxCell id="10" value="AR-B3 · Payment Type Share by Borough &amp; Zone (100% Stacked Bar)&#10;Drill: Borough -&gt; Zone | Flex Fare surge | Badge: Payment=5 (n=7!)&#10;Source: pbi_payment_zone_month" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#475569;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="30" y="134" width="760" height="330" as="geometry" />
         </mxCell>
-        <mxCell id="11" value="AR-B3 · Payment Type Share by Year-Month (Stacked Column)&#10;2024-01..2025-12 (separate years!)&#10;Source: pbi_payment_zone_month" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#475569;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+        <mxCell id="11" value="AR-B3 · Payment Type Share by Year-Month (Stacked Column)&#10;2024-01..2025-12 (separate years!) | Badge: Payment=5 (n=7!)&#10;Source: pbi_payment_zone_month" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#475569;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="815" y="134" width="755" height="330" as="geometry" />
         </mxCell>
         <mxCell id="12" value="AR-A1 · Average Speed (mph) by Rate Code&#10;Toggle: Distance-Weighted (Primary) vs. Trip-Mean (Secondary)&#10;Low-sample badge (n &lt; 100)&#10;Source: pbi_rate_code_perf" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#2563eb;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="30" y="490" width="760" height="360" as="geometry" />
         </mxCell>
-        <mxCell id="13" value="AR-A1 · Credit Card Tip % by Rate Code&#10;Toggle: Fare-Weighted (Primary) vs. Trip-Mean (Secondary)&#10;Low-sample warning on RatecodeID=6 (n=3!) &amp; Payment=5 (n=7!)&#10;Source: pbi_rate_code_perf" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#2563eb;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+        <mxCell id="13" value="AR-A1 · Credit Card Tip % by Rate Code&#10;Toggle: Fare-Weighted (Primary) vs. Trip-Mean (Secondary)&#10;Low-sample warning on RatecodeID=6 (n=3!)&#10;Source: pbi_rate_code_perf" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#2563eb;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="815" y="490" width="755" height="360" as="geometry" />
         </mxCell>
       </root>
@@ -229,7 +229,7 @@
         <mxCell id="9" value="Global Slicers: [Year] [Year-Month] [Borough: 5 NYC + EWR/Unk/N/A] [Vendor: Core CMT/VTS + Myle/Helix]" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#0f172a;fontSize=10;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="1140" y="78" width="430" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="10" value="Map Metric Switcher: (o) Pickup Volume  ( ) Drop-off Volume  ( ) Revenue  |  Preview Feature: Shape Map Enabled (LocationID dtype match!)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fae8ff;strokeColor=#a21caf;fontColor=#0f172a;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+        <mxCell id="10" value="Metric Mode (applies to both maps): (o) Trip Volume (Pickup left / Drop-off right)  ( ) Revenue  |  Preview: Shape Map Enabled (LocationID dtype match!)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fae8ff;strokeColor=#a21caf;fontColor=#0f172a;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="30" y="134" width="1140" height="44" as="geometry" />
         </mxCell>
         <mxCell id="11" value="Outside Map Callout (DQ14)&#10;Zones 264 (Unknown) &amp; 265 (N/A)&#10;No polygon in TopoJSON" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
@@ -291,7 +291,7 @@
         <mxCell id="14" value="AR-DQ · Root-Cause Breakdown (primary_dq_reason)&#10;12-level precedence | Helix 100% dur=0 (536,131)&#10;Separates is_invalid_trip vs. valid-with-flags&#10;Source: pbi_dq_audit" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff7ed;strokeColor=#ea580c;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="560" y="475" width="505" height="375" as="geometry" />
         </mxCell>
-        <mxCell id="15" value="AR-DQ · DQ09 Residual &amp; Vendor Audit&#10;CMT non-Flex 89.65% (-$2.50 med) vs. VTS 0.24%&#10;Flex Fare 84.40% (+$2.50) | All 5 Boroughs&#10;Source: pbi_dq_audit" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff7ed;strokeColor=#ea580c;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+        <mxCell id="15" value="AR-DQ · DQ09 Residual &amp; Vendor Audit&#10;CMT non-Flex 89.65% vs. VTS 0.24% | Flex 84.40% (+$2.50)&#10;Phase 1A DuckDB medians: -$2.50 / +$2.50 (non-additive)&#10;Source: pbi_dq_audit (counts/sums) + Phase 1A summary" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff7ed;strokeColor=#ea580c;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="1090" y="475" width="480" height="375" as="geometry" />
         </mxCell>
       </root>

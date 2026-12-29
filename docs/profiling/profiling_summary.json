@@ -4345,7 +4345,10 @@
     ],
     "dq15_cbd_congestion_fee": {
       "non_null_2024_rows": 21,
+      "non_null_2024_positive_rows": 0,
       "non_null_2025_rows": 48722573,
+      "non_null_other_years_rows": 8,
+      "non_null_other_years_positive_rows": 5,
       "first_non_null_pickup_ts": "2007-12-05T18:45:00",
       "first_positive_pickup_ts": "2007-12-05T18:45:00",
       "pre_cbd_2025_01_01_to_04_rows": 364074,
@@ -4534,7 +4537,11 @@
         "p99_9_approx": 11024.567714,
         "max_val": 892846.0,
         "outside_row_count": 1593446,
-        "outside_pct": 1.7726
+        "outside_pct": 1.7726,
+        "denominator_count": 89892322,
+        "includes_nulls": false,
+        "outside_pct_of_eligible": 1.7726,
+        "outside_pct_of_all": 1.7726
       },
       {
         "metric": "trip_distance",
@@ -4546,7 +4553,11 @@
         "p99_9_approx": 37.067897,
         "max_val": 398608.62,
         "outside_row_count": 2183746,
-        "outside_pct": 2.4293
+        "outside_pct": 2.4293,
+        "denominator_count": 89892322,
+        "includes_nulls": false,
+        "outside_pct_of_eligible": 2.4293,
+        "outside_pct_of_all": 2.4293
       },
       {
         "metric": "avg_speed_mph",
@@ -4558,7 +4569,11 @@
         "p99_9_approx": 53.121325,
         "max_val": 5379164.6,
         "outside_row_count": 8745,
-        "outside_pct": 0.0097
+        "outside_pct": 0.0101,
+        "denominator_count": 86845938,
+        "includes_nulls": false,
+        "outside_pct_of_eligible": 0.0101,
+        "outside_pct_of_all": 0.0097
       },
       {
         "metric": "fare_amount",
@@ -4570,7 +4585,11 @@
         "p99_9_approx": 154.490058,
         "max_val": 863372.12,
         "outside_row_count": 3579735,
-        "outside_pct": 3.9822
+        "outside_pct": 3.9822,
+        "denominator_count": 89892322,
+        "includes_nulls": false,
+        "outside_pct_of_eligible": 3.9822,
+        "outside_pct_of_all": 3.9822
       },
       {
         "metric": "total_amount",
@@ -4582,7 +4601,11 @@
         "p99_9_approx": 185.966742,
         "max_val": 863380.37,
         "outside_row_count": 1595056,
-        "outside_pct": 1.7744
+        "outside_pct": 1.7744,
+        "denominator_count": 89892322,
+        "includes_nulls": false,
+        "outside_pct_of_eligible": 1.7744,
+        "outside_pct_of_all": 1.7744
       },
       {
         "metric": "tip_fare_ratio_cc",
@@ -4594,7 +4617,11 @@
         "p99_9_approx": 1.330316,
         "max_val": 133.463889,
         "outside_row_count": 16466,
-        "outside_pct": 0.0183
+        "outside_pct": 0.0273,
+        "denominator_count": 60407278,
+        "includes_nulls": false,
+        "outside_pct_of_eligible": 0.0273,
+        "outside_pct_of_all": 0.0183
       },
       {
         "metric": "passenger_count",
@@ -4606,7 +4633,11 @@
         "p99_9_approx": 6.0,
         "max_val": 9,
         "outside_row_count": 16364972,
-        "outside_pct": 18.2051
+        "outside_pct": 18.2051,
+        "denominator_count": 89892322,
+        "includes_nulls": true,
+        "outside_pct_of_eligible": 18.2051,
+        "outside_pct_of_all": 18.2051
       }
     ]
   }

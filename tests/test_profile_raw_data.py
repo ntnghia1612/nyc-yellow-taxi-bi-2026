@@ -10,7 +10,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from shapely.geometry import Polygon
 
-from script.profile_raw_data import run_profiling
+from script.profile_raw_data import parse_args, run_profiling
 
 
 def _trip_row(
@@ -265,10 +265,11 @@ def test_profile_raw_data_covers_schema_drift_and_dq_rules(tmp_path: Path) -> No
     assert d1["expected_fact_rows_after_dq01_then_dq03"] == 10  # 13 - 2 - 1
 
     # DQ09 strict NULL vs known residual=2.50 on Flex Fare
+    # Exact == 1 proves lowercase airport_fee in 2025 was coalesced, NOT dropped to NULL!
     d9 = summary["dq_and_coverage"]["dq09_residual"]
     assert d9["flex_known_inconsistent_rows"] == 1
     assert d9["flex_diff_2_50_rows"] == 1
-    assert d9["strict_null_rows"] >= 1
+    assert d9["strict_null_rows"] == 1
 
     # DQ10 speed > 80 mph does NOT drop from dropoff_eligible_count
     cc = summary["dq_and_coverage"]["core_counts"]
@@ -294,7 +295,305 @@ def test_profile_raw_data_covers_schema_drift_and_dq_rules(tmp_path: Path) -> No
     assert d15["first_positive_pickup_ts"] == "2025-01-05T09:00:00"
     assert d15["pre_cbd_2025_01_01_to_04_rows"] == 1
 
-    # Markdown report checks: no #anchor links, mentions approximate quantiles
+    # Markdown report checks: no #anchor links, mentions approximate quantiles & Threshold Note
     md = (output / "profiling_report.md").read_text(encoding="utf-8")
     assert "approx_quantile" in md
     assert "](#" not in md
+    assert "Threshold Confirmation Note" in md
+    assert b"\r\n" not in (output / "profiling_report.md").read_bytes()
+
+
+def _write_custom_lookup_and_zip(
+    landing: Path,
+    csv_lines: list[str],
+    gdf: gpd.GeoDataFrame,
+) -> None:
+    (landing / "taxi_zone_lookup.csv").write_text("\n".join(csv_lines) + "\n", encoding="utf-8")
+    shp_dir = landing / "_shp_tmp"
+    shp_dir.mkdir(exist_ok=True)
+    gdf.to_file(shp_dir / "taxi_zones.shp")
+    with zipfile.ZipFile(landing / "taxi_zones.zip", "w") as zf:
+        for f in shp_dir.iterdir():
+            zf.write(f, arcname=f"taxi_zones/{f.name}")
+    for f in shp_dir.iterdir():
+        f.unlink()
+    shp_dir.rmdir()
+
+
+def test_profile_case_variant_coalesce_preserves_values(tmp_path: Path) -> None:
+    landing = tmp_path / "landing"
+    output = tmp_path / "out"
+    landing.mkdir()
+    _write_lookup_and_zip(landing)
+
+    r24 = [_trip_row(airport_fee=1.75, total_amount=23.75, include_cbd=False)]
+    _write_parquet(r24, landing / "yellow_tripdata_2024-01.parquet")
+
+    # 2025 file uses lowercase airport_fee with float32 dtype drift
+    r25 = [
+        _trip_row(
+            pickup=datetime(2025, 1, 6, 10, 0, 0),
+            dropoff=datetime(2025, 1, 6, 10, 15, 0),
+            airport_fee=1.75,
+            cbd_congestion_fee=0.75,
+            total_amount=24.50,
+        )
+    ]
+    cols = {k: [r[k] for r in r25] for k in r25[0]}
+    cols["airport_fee"] = pa.array(cols.pop("Airport_fee"), type=pa.float32())
+    pq.write_table(pa.table(cols), landing / "yellow_tripdata_2025-01.parquet")
+
+    summary = run_profiling(landing_dir=landing, output_dir=output, temp_dir=tmp_path / "tmp")
+    d9 = summary["dq_and_coverage"]["dq09_residual"]
+    assert "airport_fee" in summary["schema_drift"]["case_variant_collisions"]
+    assert d9["strict_null_rows"] == 0
+    assert d9["known_inconsistent_rows"] == 0
+    assert d9["strict_inconsistent_rows"] == 0
+
+
+def test_profile_dq02_near_duplicates_and_dq13_codes(tmp_path: Path) -> None:
+    landing = tmp_path / "landing"
+    output = tmp_path / "out"
+    landing.mkdir()
+    _write_lookup_and_zip(landing)
+
+    rows = [
+        # Pair of 7-col near-duplicates (differ only in tip_amount / passenger_count)
+        _trip_row(
+            pickup=datetime(2024, 6, 1, 12, 0),
+            dropoff=datetime(2024, 6, 1, 12, 10),
+            tip_amount=2.0,
+            passenger_count=1.0,
+            total_amount=21.0,
+            include_cbd=False,
+        ),
+        _trip_row(
+            pickup=datetime(2024, 6, 1, 12, 0),
+            dropoff=datetime(2024, 6, 1, 12, 10),
+            tip_amount=3.0,
+            passenger_count=2.0,
+            total_amount=21.0,
+            include_cbd=False,
+        ),
+        # DQ13 source Unknown codes (99, 5, 264) + NULL payment_type
+        _trip_row(
+            pickup=datetime(2024, 6, 2, 12, 0),
+            dropoff=datetime(2024, 6, 2, 12, 10),
+            ratecode_id=99.0,
+            payment_type=5,
+            pu=264,
+            do=264,
+            include_cbd=False,
+        ),
+        _trip_row(
+            pickup=datetime(2024, 6, 3, 12, 0),
+            dropoff=datetime(2024, 6, 3, 12, 10),
+            payment_type=None,  # type: ignore[arg-type]
+            include_cbd=False,
+        ),
+    ]
+    _write_parquet(rows, landing / "yellow_tripdata_2024-06.parquet")
+
+    summary = run_profiling(landing_dir=landing, output_dir=output, temp_dir=tmp_path / "tmp")
+    d2 = summary["dq_and_coverage"]["dq02_near_7col_duplicates"]
+    cc = summary["dq_and_coverage"]["core_counts"]
+    assert d2 == {"within_file_groups": 1, "within_file_total_rows": 2}
+    assert cc["ratecode_99_rows"] == 1
+    assert cc["payment_5_rows"] == 1
+    assert cc["payment_null_rows"] == 1
+    assert cc["pu_264_rows"] == 1
+    assert cc["do_264_rows"] == 1
+
+
+def test_profile_dq15_separates_2024_and_pre_2024_rows_in_2025_files(tmp_path: Path) -> None:
+    landing = tmp_path / "landing"
+    output = tmp_path / "out"
+    landing.mkdir()
+    _write_lookup_and_zip(landing)
+
+    rows_2025 = [
+        _trip_row(
+            pickup=datetime(2007, 12, 5, 18, 45),
+            dropoff=datetime(2007, 12, 5, 19, 0),
+            cbd_congestion_fee=0.75,
+        ),
+        _trip_row(
+            pickup=datetime(2024, 12, 31, 23, 55),
+            dropoff=datetime(2025, 1, 1, 0, 5),
+            cbd_congestion_fee=0.0,
+        ),
+        _trip_row(
+            pickup=datetime(2025, 1, 3, 9, 0),
+            dropoff=datetime(2025, 1, 3, 9, 10),
+            cbd_congestion_fee=0.75,
+        ),
+        _trip_row(
+            pickup=datetime(2025, 1, 5, 9, 0),
+            dropoff=datetime(2025, 1, 5, 9, 10),
+            cbd_congestion_fee=0.75,
+        ),
+    ]
+    _write_parquet(rows_2025, landing / "yellow_tripdata_2025-01.parquet")
+
+    summary = run_profiling(landing_dir=landing, output_dir=output, temp_dir=tmp_path / "tmp")
+    d15 = summary["dq_and_coverage"]["dq15_cbd_congestion_fee"]
+    assert d15["non_null_2024_rows"] == 1
+    assert d15["non_null_2024_positive_rows"] == 0
+    assert d15["non_null_other_years_rows"] == 1
+    assert d15["non_null_other_years_positive_rows"] == 1
+    assert d15["non_null_2025_rows"] == 2
+    assert d15["pre_cbd_2025_01_01_to_04_rows"] == 1
+    assert d15["pre_cbd_2025_01_01_to_04_positive_rows"] == 1
+
+
+def test_profile_dq16_all_five_boroughs_and_threshold_denominators(tmp_path: Path) -> None:
+    landing = tmp_path / "landing"
+    output = tmp_path / "out"
+    landing.mkdir()
+    csv_lines = [
+        "LocationID,Borough,Zone,service_zone",
+        "1,Manhattan,Midtown,Yellow Zone",
+        "2,Queens,Astoria,Boro Zone",
+        "3,Brooklyn,DUMBO,Boro Zone",
+        "4,Bronx,Fordham,Boro Zone",
+        "5,Staten Island,St. George,Boro Zone",
+        "264,Unknown,NV,N/A",
+        "265,N/A,Outside of NYC,N/A",
+    ]
+    gdf = gpd.GeoDataFrame(
+        {"LocationID": [1, 2, 3, 4, 5], "zone": ["M", "Q", "Bk", "Bx", "SI"]},
+        geometry=[Polygon([(i, 0), (i + 1, 0), (i + 1, 1), (i, 1)]) for i in range(5)],
+        crs="EPSG:2263",
+    )
+    _write_custom_lookup_and_zip(landing, csv_lines, gdf)
+
+    rows = [
+        # Manhattan: clean CC tip=3/15=20%
+        _trip_row(pu=1, do=2, include_cbd=False),
+        # Queens: clean CC tip=30/10=300% (>2.0x)
+        _trip_row(
+            pickup=datetime(2024, 5, 11, 10, 0),
+            dropoff=datetime(2024, 5, 11, 10, 10),
+            pu=2,
+            fare_amount=10.0,
+            tip_amount=30.0,
+            total_amount=44.0,
+            include_cbd=False,
+        ),
+        # Brooklyn: Flex Fare (NULL passenger_count)
+        _trip_row(
+            pickup=datetime(2024, 5, 12, 10, 0),
+            dropoff=datetime(2024, 5, 12, 10, 10),
+            pu=3,
+            payment_type=0,
+            passenger_count=None,
+            ratecode_id=None,
+            store_and_fwd_flag=None,
+            congestion_surcharge=None,
+            airport_fee=None,
+            include_cbd=False,
+        ),
+        # Bronx: Dispute (excluded from revenue_eligible)
+        _trip_row(
+            pickup=datetime(2024, 5, 13, 10, 0),
+            dropoff=datetime(2024, 5, 13, 10, 10),
+            pu=4,
+            payment_type=4,
+            include_cbd=False,
+        ),
+        # Staten Island: clean CC tip=2/10=20%
+        _trip_row(
+            pickup=datetime(2024, 5, 14, 10, 0),
+            dropoff=datetime(2024, 5, 14, 10, 10),
+            pu=5,
+            fare_amount=10.0,
+            tip_amount=2.0,
+            total_amount=16.0,
+            include_cbd=False,
+        ),
+        # Manhattan extra row to verify top_3_values ordering (Manhattan=2 first)
+        _trip_row(
+            pickup=datetime(2024, 5, 15, 10, 0),
+            dropoff=datetime(2024, 5, 15, 10, 10),
+            pu=1,
+            payment_type=2,
+            include_cbd=False,
+        ),
+    ]
+    _write_parquet(rows, landing / "yellow_tripdata_2024-05.parquet")
+
+    summary = run_profiling(landing_dir=landing, output_dir=output, temp_dir=tmp_path / "tmp")
+    boroughs = {
+        r["borough"]: r for r in summary["dq_and_coverage"]["dq16_coverage_by_year_borough"]
+    }
+    assert {"Manhattan", "Queens", "Brooklyn", "Bronx", "Staten Island"} <= set(boroughs)
+    assert boroughs["Brooklyn"]["flex_fare_share_pct"] == 100.0
+    assert boroughs["Brooklyn"]["passenger_coverage_pct"] == 0.0
+    assert boroughs["Bronx"]["revenue_coverage_pct"] == 0.0
+    assert boroughs["Staten Island"]["revenue_coverage_pct"] == 100.0
+
+    # top_3_values ordering check on PULocationID (pu=1 appears twice -> ranked #1)
+    pu_prof = next(
+        p for p in summary["column_profiles"]["yellow_trip_2024"] if p["column"] == "PULocationID"
+    )
+    assert pu_prof["top_3_values"][0]["value"] == "1"
+    assert pu_prof["top_3_values"][0]["count"] == 2
+
+    # Threshold validation uses scoped denominator for tip_fare_ratio_cc
+    tv = {r["metric"]: r for r in summary["dq_and_coverage"]["threshold_validation"]}
+    tip_tv = tv["tip_fare_ratio_cc"]
+    assert tip_tv["denominator_count"] == 3  # Manhattan #1, Queens, Staten Island
+    assert tip_tv["outside_row_count"] == 1
+    assert tip_tv["outside_pct_of_eligible"] == 33.3333
+    assert tip_tv["outside_pct_of_all"] == 16.6667
+    assert tip_tv["includes_nulls"] is False
+    assert tv["passenger_count"]["includes_nulls"] is True
+    assert tv["passenger_count"]["denominator_count"] == 6
+
+
+def test_profile_invalid_epsg2263_geometry_detected(tmp_path: Path) -> None:
+    landing = tmp_path / "landing"
+    output = tmp_path / "out"
+    landing.mkdir()
+    bowtie = Polygon([(0, 0), (10, 10), (10, 0), (0, 10), (0, 0)])
+    gdf = gpd.GeoDataFrame(
+        {"LocationID": [1], "zone": ["Bowtie"]},
+        geometry=[bowtie],
+        crs="EPSG:2263",
+    )
+    _write_custom_lookup_and_zip(
+        landing,
+        ["LocationID,Borough,Zone,service_zone", "1,Manhattan,Bowtie,Yellow Zone"],
+        gdf,
+    )
+    _write_parquet(
+        [_trip_row(pu=1, do=1, include_cbd=False)],
+        landing / "yellow_tripdata_2024-01.parquet",
+    )
+
+    summary = run_profiling(landing_dir=landing, output_dir=output, temp_dir=tmp_path / "tmp")
+    assert summary["spatial_and_lookup"]["invalid_geometry_count_source_crs"] == 1
+
+
+def test_parse_args_defaults_and_overrides(tmp_path: Path) -> None:
+    defaults = parse_args([])
+    assert defaults.landing_dir.name == "landing"
+    assert defaults.output_dir.name == "profiling"
+    assert defaults.temp_dir.name == "tmp"
+
+    custom = parse_args(
+        [
+            "--landing-dir",
+            str(tmp_path / "in"),
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--memory-limit",
+            "4GB",
+            "--temp-dir",
+            str(tmp_path / "spill"),
+        ]
+    )
+    assert custom.landing_dir == tmp_path / "in"
+    assert custom.output_dir == tmp_path / "out"
+    assert custom.memory_limit == "4GB"
+    assert custom.temp_dir == tmp_path / "spill"

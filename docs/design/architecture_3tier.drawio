@@ -38,7 +38,7 @@
         <mxCell id="12" value="TIER 2B — DDS (DuckDB: dds)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="695" y="180" width="285" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="13" value="dds.fact_taxi_trip&#10;89,892,258 rows | DECIMAL(18,2)&#10;11 keys | 2 ts | 7 lineage&#10;4 ops | 15 money | 8 KPI masks&#10;4 desc + 11 issue + 3 summary DQ" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+        <mxCell id="13" value="dds.fact_taxi_trip&#10;89,892,258 rows | DEC(18,2)/(18,4)&#10;11 keys | 2 ts | 7 lineage&#10;4 ops | 14 money + tip_pct | 8 KPI&#10;4 desc + 11 issue + 3 summary DQ" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="695" y="250" width="285" height="150" as="geometry" />
         </mxCell>
         <mxCell id="14" value="7 Conformed Dimensions&#10;dim_date (733, SCD0)&#10;dim_time (1,441, SCD0)&#10;dim_location (266, SCD1)&#10;dim_vendor (5) | dim_rate_code (8)&#10;dim_payment_type (8)&#10;dim_trip_profile (73, junk SCD0)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">

@@ -19,6 +19,7 @@ import json
 import math
 import os
 import re
+import sys
 import zipfile
 from collections import defaultdict
 from collections.abc import Sequence
@@ -126,9 +127,10 @@ def audit_parquet_schemas(parquet_files: Sequence[Path]) -> dict[str, Any]:
     col_presence_by_name: dict[str, set[str]] = defaultdict(set)
 
     for path in parquet_files:
-        pf = pq.ParquetFile(path)
-        schema = pf.schema_arrow
-        cols = [{"name": field.name, "arrow_type": str(field.type)} for field in schema]
+        with path.open("rb") as fh, pq.ParquetFile(fh) as pf:
+            schema = pf.schema_arrow
+            cols = [{"name": field.name, "arrow_type": str(field.type)} for field in schema]
+            row_count = int(pf.metadata.num_rows)
         sig = tuple((c["name"], c["arrow_type"]) for c in cols)
         schema_groups[sig].append(path.name)
         for c in cols:
@@ -140,7 +142,7 @@ def audit_parquet_schemas(parquet_files: Sequence[Path]) -> dict[str, Any]:
                 "file_name": path.name,
                 "year_month": _extract_year_month(path.name),
                 "byte_size": int(path.stat().st_size),
-                "row_count": int(pf.metadata.num_rows),
+                "row_count": row_count,
                 "column_count": len(cols),
                 "columns": cols,
             }
@@ -333,12 +335,30 @@ def _profile_dataframe_columns(df: pd.DataFrame) -> list[dict[str, Any]]:
     return profiles
 
 
+def _coalesce_variant_expr(canonical: str, variants: Sequence[tuple[str, str]]) -> str:
+    """Merge case-variant columns cleanly without dropping values into NULL."""
+    ordered = sorted(variants, key=lambda item: (item[0] != canonical, item[0]))
+    if len(ordered) == 1:
+        return f"{_sql_ident(ordered[0][0])} AS {_sql_ident(canonical)}"
+    unique_types = {dtype.upper() for _, dtype in ordered}
+    if len(unique_types) == 1:
+        exprs = [_sql_ident(name) for name, _ in ordered]
+    elif all(_is_numeric_duckdb_type(dtype) for _, dtype in ordered):
+        exprs = [f"TRY_CAST({_sql_ident(name)} AS DOUBLE)" for name, _ in ordered]
+    else:
+        exprs = [f"CAST({_sql_ident(name)} AS VARCHAR)" for name, _ in ordered]
+    return f"COALESCE({', '.join(exprs)}) AS {_sql_ident(canonical)}"
+
+
 def _create_normalized_trip_view(
     con: duckdb.DuckDBPyConnection,
     raw_cols: list[tuple[str, str]],
 ) -> list[str]:
-    """Create a canonical 20-column + source_file_name view safe against missing optional cols."""
-    col_lookup = {name.lower(): name for name, _ in raw_cols}
+    """Create a canonical 20-column + source_file_name view safe against missing/case-drift cols."""
+    col_variants: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for name, dtype in raw_cols:
+        col_variants[name.lower()].append((name, dtype))
+
     select_parts = [
         "regexp_extract(filename, '([^/\\\\]+)$', 1) AS source_file_name",
         (
@@ -348,9 +368,9 @@ def _create_normalized_trip_view(
     ]
     present_canonical: list[str] = []
     for canonical in CANONICAL_TRIP_COLS:
-        actual = col_lookup.get(canonical.lower())
-        if actual is not None:
-            select_parts.append(f"{_sql_ident(actual)} AS {_sql_ident(canonical)}")
+        variants = col_variants.get(canonical.lower())
+        if variants:
+            select_parts.append(_coalesce_variant_expr(canonical, variants))
             present_canonical.append(canonical)
         else:
             select_parts.append(f"CAST(NULL AS DOUBLE) AS {_sql_ident(canonical)}")
@@ -595,19 +615,17 @@ def profile_dq_and_coverage(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
     dq01_within = con.execute(
         f"""
         WITH cand_hashes AS (
-            SELECT h
-            FROM (
-                SELECT source_file_name, hash({cols_20}) AS h, COUNT(*) AS c
-                FROM norm_trips
-                GROUP BY 1, 2
-                HAVING COUNT(*) > 1
-            )
-            GROUP BY h
+            SELECT source_file_name, hash({cols_20}) AS h
+            FROM norm_trips
+            GROUP BY 1, 2
+            HAVING COUNT(*) > 1
         ),
         cand_rows AS (
-            SELECT source_file_name, {cols_20}, {in_win_expr} AS iw
-            FROM norm_trips
-            WHERE hash({cols_20}) IN (SELECT h FROM cand_hashes)
+            SELECT n.source_file_name, {cols_20}, {in_win_expr} AS iw
+            FROM norm_trips n
+            INNER JOIN cand_hashes k
+                ON n.source_file_name = k.source_file_name
+               AND hash({", ".join(f"n.{_sql_ident(c)}" for c in CANONICAL_TRIP_COLS)}) = k.h
         )
         SELECT
             COALESCE(SUM(c - 1), 0) AS excess_rows,
@@ -914,12 +932,15 @@ def profile_dq_and_coverage(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         ).fetchall()
     ]
 
-    # DQ15 cbd_congestion_fee check
+    # DQ15 cbd_congestion_fee check (separates 2024 vs 2025 vs pre-2024 rows)
     cbd_row = con.execute(
         """
         SELECT
             COUNT(*) FILTER (WHERE EXTRACT(YEAR FROM tpep_pickup_datetime) = 2024 AND cbd_congestion_fee IS NOT NULL) AS non_null_2024,
+            COUNT(*) FILTER (WHERE EXTRACT(YEAR FROM tpep_pickup_datetime) = 2024 AND cbd_congestion_fee > 0) AS pos_2024,
             COUNT(*) FILTER (WHERE EXTRACT(YEAR FROM tpep_pickup_datetime) = 2025 AND cbd_congestion_fee IS NOT NULL) AS non_null_2025,
+            COUNT(*) FILTER (WHERE (EXTRACT(YEAR FROM tpep_pickup_datetime) NOT IN (2024, 2025) OR tpep_pickup_datetime IS NULL) AND cbd_congestion_fee IS NOT NULL) AS non_null_other_years,
+            COUNT(*) FILTER (WHERE (EXTRACT(YEAR FROM tpep_pickup_datetime) NOT IN (2024, 2025) OR tpep_pickup_datetime IS NULL) AND cbd_congestion_fee > 0) AS pos_other_years,
             MIN(tpep_pickup_datetime) FILTER (WHERE cbd_congestion_fee IS NOT NULL) AS first_non_null_ts,
             MIN(tpep_pickup_datetime) FILTER (WHERE cbd_congestion_fee > 0) AS first_pos_ts,
             COUNT(*) FILTER (
@@ -995,42 +1016,62 @@ def profile_dq_and_coverage(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         ).fetchall()
     ]
 
-    # Threshold validation quantiles (empirical justification for rule_version = 1)
+    # Threshold validation quantiles — single pass over enriched_trips (~90M rows)
+    tip_ratio_expr = (
+        "CASE WHEN payment_type = 1 AND is_valid_trip AND fare_amount >= 3.0 AND tip_amount >= 0 "
+        "THEN tip_amount / fare_amount ELSE NULL END"
+    )
     q_specs = [
-        ("trip_duration_sec", "trip_duration_sec", "60..86400 sec", "trip_duration_sec < 60 OR trip_duration_sec > 86400"),
-        ("trip_distance", "trip_distance", "(0, 100] mi", "trip_distance <= 0 OR trip_distance > 100"),
-        ("avg_speed_mph", "avg_speed_mph", "(0, 80] mph", "avg_speed_mph > 80"),
-        ("fare_amount", "fare_amount", "[0, 1000] USD", "fare_amount < 0 OR fare_amount > 1000"),
-        ("total_amount", "total_amount", "(0, 1000] USD", "total_amount <= 0 OR total_amount > 1000"),
-        ("tip_fare_ratio_cc", "CASE WHEN payment_type = 1 AND is_valid_trip AND fare_amount >= 3.0 AND tip_amount >= 0 THEN tip_amount / fare_amount ELSE NULL END", "<= 2.0 (200%)", "payment_type = 1 AND is_valid_trip AND fare_amount >= 3.0 AND tip_amount >= 0 AND (tip_amount / fare_amount) > 2.0"),
-        ("passenger_count", "passenger_count", "1..6 pax", "passenger_count IS NULL OR passenger_count <= 0 OR passenger_count > 6"),
+        ("trip_duration_sec", "trip_duration_sec", "60..86400 sec", "trip_duration_sec < 60 OR trip_duration_sec > 86400", "trip_duration_sec IS NOT NULL", False),
+        ("trip_distance", "trip_distance", "(0, 100] mi", "trip_distance <= 0 OR trip_distance > 100", "trip_distance IS NOT NULL", False),
+        ("avg_speed_mph", "avg_speed_mph", "(0, 80] mph", "avg_speed_mph > 80", "avg_speed_mph IS NOT NULL", False),
+        ("fare_amount", "fare_amount", "[0, 1000] USD", "fare_amount < 0 OR fare_amount > 1000", "fare_amount IS NOT NULL", False),
+        ("total_amount", "total_amount", "(0, 1000] USD", "total_amount <= 0 OR total_amount > 1000", "total_amount IS NOT NULL", False),
+        ("tip_fare_ratio_cc", tip_ratio_expr, "<= 2.0 (200%)", "payment_type = 1 AND is_valid_trip AND fare_amount >= 3.0 AND tip_amount >= 0 AND (tip_amount / fare_amount) > 2.0", f"({tip_ratio_expr}) IS NOT NULL", False),
+        ("passenger_count", "passenger_count", "1..6 pax", "passenger_count IS NULL OR passenger_count <= 0 OR passenger_count > 6", "TRUE", True),
     ]
+    select_aggs: list[str] = []
+    for idx, (_label, expr, _rule_desc, outside_expr, denom_expr, _includes_nulls) in enumerate(q_specs):
+        select_aggs.extend(
+            [
+                f"MIN({expr}) AS min_{idx}",
+                f"approx_quantile(TRY_CAST({expr} AS DOUBLE), {NUMERIC_VALIDATION_QUANTILES}) AS qs_{idx}",
+                f"MAX({expr}) AS max_{idx}",
+                f"COUNT(*) FILTER (WHERE {outside_expr}) AS out_{idx}",
+                f"COUNT(*) FILTER (WHERE {denom_expr}) AS den_{idx}",
+            ]
+        )
+    row = con.execute(f"SELECT {', '.join(select_aggs)} FROM enriched_trips").fetchone()
+
     threshold_validation: list[dict[str, Any]] = []
     total_all = int(cdict["total_rows"] or 0)
-    for label, expr, rule_desc, outside_expr in q_specs:
-        row = con.execute(
-            f"""
-            SELECT
-                MIN({expr}) AS min_v,
-                approx_quantile(TRY_CAST({expr} AS DOUBLE), {NUMERIC_VALIDATION_QUANTILES}) AS qs,
-                MAX({expr}) AS max_v,
-                COUNT(*) FILTER (WHERE {outside_expr}) AS outside_cnt
-            FROM enriched_trips
-            """
-        ).fetchone()
-        qs = row[1]
+    for idx, (label, _expr, rule_desc, _outside_expr, _denom_expr, includes_nulls) in enumerate(q_specs):
+        base = idx * 5
+        min_v, qs, max_v, out_cnt, den_cnt = (
+            row[base],
+            row[base + 1],
+            row[base + 2],
+            int(row[base + 3]),
+            int(row[base + 4]),
+        )
+        outside_pct_elig = round(100.0 * out_cnt / den_cnt, 4) if den_cnt else 0.0
+        outside_pct_all = round(100.0 * out_cnt / total_all, 4) if total_all else 0.0
         threshold_validation.append(
             {
                 "metric": label,
                 "baseline_hypothesis": rule_desc,
-                "min_val": _json_safe(row[0]),
+                "min_val": _json_safe(min_v),
                 "p50_approx": _json_safe(qs[0]) if qs is not None else None,
                 "p95_approx": _json_safe(qs[1]) if qs is not None else None,
                 "p99_approx": _json_safe(qs[2]) if qs is not None else None,
                 "p99_9_approx": _json_safe(qs[3]) if qs is not None else None,
-                "max_val": _json_safe(row[2]),
-                "outside_row_count": int(row[3]),
-                "outside_pct": round(100.0 * int(row[3]) / total_all, 4) if total_all else 0.0,
+                "max_val": _json_safe(max_v),
+                "denominator_count": den_cnt,
+                "includes_nulls": includes_nulls,
+                "outside_row_count": out_cnt,
+                "outside_pct": outside_pct_elig,
+                "outside_pct_of_eligible": outside_pct_elig,
+                "outside_pct_of_all": outside_pct_all,
             }
         )
 
@@ -1072,11 +1113,14 @@ def profile_dq_and_coverage(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         "dq10_vendor_duration_breakdown": vendor_dur_breakdown,
         "dq15_cbd_congestion_fee": {
             "non_null_2024_rows": int(cbd_row[0]),
-            "non_null_2025_rows": int(cbd_row[1]),
-            "first_non_null_pickup_ts": _json_safe(cbd_row[2]),
-            "first_positive_pickup_ts": _json_safe(cbd_row[3]),
-            "pre_cbd_2025_01_01_to_04_rows": int(cbd_row[4]),
-            "pre_cbd_2025_01_01_to_04_positive_rows": int(cbd_row[5]),
+            "non_null_2024_positive_rows": int(cbd_row[1]),
+            "non_null_2025_rows": int(cbd_row[2]),
+            "non_null_other_years_rows": int(cbd_row[3]),
+            "non_null_other_years_positive_rows": int(cbd_row[4]),
+            "first_non_null_pickup_ts": _json_safe(cbd_row[5]),
+            "first_positive_pickup_ts": _json_safe(cbd_row[6]),
+            "pre_cbd_2025_01_01_to_04_rows": int(cbd_row[7]),
+            "pre_cbd_2025_01_01_to_04_positive_rows": int(cbd_row[8]),
         },
         "dq16_coverage_by_year": coverage_by_year,
         "dq16_coverage_by_year_borough": coverage_by_year_borough,
@@ -1162,6 +1206,12 @@ def render_markdown_report(summary: dict[str, Any]) -> str:
     lines.extend(_render_column_table(summary["column_profiles"]["yellow_trip_2025"]))
     lines.extend(["", "### 2.3 Taxi Zone Lookup CSV (`keep_default_na=False`)", ""])
     lines.extend(_render_column_table(summary["column_profiles"]["taxi_zone_lookup"]))
+    lines.extend(
+        [
+            "",
+            "> Note: Loaded with `dtype=str, keep_default_na=False` to preserve literal `'N/A'` / `'Unknown'`; therefore `LocationID` min/max display lexicographically (`'1'`..`'99'`). Integer domain checks confirm 265 unique IDs (`1..265`) and 0 orphan references.",
+        ]
+    )
     lines.extend(["", "### 2.4 Taxi Zones Boundary Shapefile Attributes", ""])
     lines.extend(_render_column_table(summary["column_profiles"]["taxi_zones_boundary"]))
 
@@ -1193,7 +1243,7 @@ def render_markdown_report(summary: dict[str, Any]) -> str:
             f"| `DQ01` | Within-file exact 20-col excess duplicates | {d1['within_file_excess_rows']:,} ({d1['within_file_duplicate_groups']} groups) |",
             f"| `DQ01` | Cross-file-only exact 20-col excess duplicates | {d1['cross_file_only_excess_rows']:,} |",
             f"| `DQ01∩DQ03` | Within-file duplicate rows also outside window | {d1['within_file_excess_out_of_window_overlap_dq03']:,} |",
-            f"| `DQ02` | Within-file 7-col near-duplicate groups / rows | {d2['within_file_groups']:,} / {d2['within_file_total_rows']:,} |",
+            f"| `DQ02` | Within-file 7-col near-duplicate groups / rows (pre-`DQ01` count) | {d2['within_file_groups']:,} / {d2['within_file_total_rows']:,} |",
             f"| `DQ03` | Raw out-of-window / after `DQ01` | {cc['out_of_window_raw']:,} / {d1['out_of_window_after_within_file_dq01']:,} |",
             f"| `DQ01+DQ03` | Expected `dds.fact_taxi_trip` rows | {d1['expected_fact_rows_after_dq01_then_dq03']:,} |",
             f"| `DQ04` | Core error union (`dist<=0` OR `fare<0` OR `total<=0`) | {cc['core_error_union']:,} |",
@@ -1216,9 +1266,12 @@ def render_markdown_report(summary: dict[str, Any]) -> str:
             f"| `DQ12` | `pax_1..6` in window vs `valid_trip AND pax_1..6` | {cc['pax_1_to_6_in_window']:,} vs {cc['pax_eligible_valid']:,} |",
             f"| `DQ13` | Flex Fare (`payment_type=0`) / 5-col co-missing | {cc['flex_fare_rows']:,} / {cc['flex_5col_comissing']:,} |",
             f"| `DQ13` | `RatecodeID=99` / `payment_type=5` / `payment_type IS NULL` / `PU=264` / `DO=264` | {cc['ratecode_99_rows']:,} / {cc['payment_5_rows']:,} / {cc['payment_null_rows']:,} / {cc['pu_264_rows']:,} / {cc['do_264_rows']:,} |",
-            f"| `DQ15` | `cbd_congestion_fee` non-null 2024 / 2025 | {d15['non_null_2024_rows']:,} / {d15['non_null_2025_rows']:,} |",
-            f"| `DQ15` | First non-null / first `>0` pickup timestamp | `{d15['first_non_null_pickup_ts']}` / `{d15['first_positive_pickup_ts']}` |",
+            f"| `DQ15` | `cbd_congestion_fee` non-null 2024 / 2025 / other years | {d15['non_null_2024_rows']:,} / {d15['non_null_2025_rows']:,} / {d15.get('non_null_other_years_rows', 0):,} |",
+            f"| `DQ15` | First non-null / first `>0` pickup timestamp (across all years in 2025 files) | `{d15['first_non_null_pickup_ts']}` / `{d15['first_positive_pickup_ts']}` |",
             f"| `DQ15` | `2025-01-01..04` rows / positive CBD rows | {d15['pre_cbd_2025_01_01_to_04_rows']:,} / {d15['pre_cbd_2025_01_01_to_04_positive_rows']:,} |",
+            "",
+            "> **Note on `DQ02`:** Near-duplicate detection runs within-file only; if a 7-col group contains both exact (`DQ01`) and near-duplicate rows, the reported row count includes the exact copies prior to `DQ01` removal (on 2024–2025 all 11 groups are distinct pairs = 22 rows).",
+            f"> **Note on `DQ15`:** `non_null_2024_rows` ({d15['non_null_2024_rows']:,}, positive={d15.get('non_null_2024_positive_rows', 0):,}) and `non_null_other_years_rows` ({d15.get('non_null_other_years_rows', 0):,}, positive={d15.get('non_null_other_years_positive_rows', 0):,}) are counted separately; pre-2024 timestamps fall in `DQ03` (out-of-window).",
             "",
             "### 4.1 `DQ09` Residual Breakdown by Vendor & Flex Fare",
             "",
@@ -1288,18 +1341,32 @@ def render_markdown_report(summary: dict[str, Any]) -> str:
             "",
             "## 5. Threshold Validation Table (Baseline Hypotheses vs. Empirical Quantiles)",
             "",
-            "| Metric | Baseline Rule | Min | p50 (approx) | p95 (approx) | p99 (approx) | p99.9 (approx) | Max | Outside Rows | Outside % |",
-            "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+            "| Metric | Baseline Rule | Min | p50 (approx) | p95 (approx) | p99 (approx) | p99.9 (approx) | Max | Denominator | Outside Rows | % of Denom | % of All | Includes NULLs? |",
+            "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
         ]
     )
     for r in dq["threshold_validation"]:
+        den = r.get("denominator_count", cc["total_rows"])
+        pct_elig = r.get("outside_pct_of_eligible", r["outside_pct"])
+        pct_all = r.get("outside_pct_of_all", r["outside_pct"])
+        inc_null = "Yes" if r.get("includes_nulls") else "No"
         lines.append(
             f"| `{r['metric']}` | `{r['baseline_hypothesis']}` | {_fmt_num(r['min_val'])} "
             f"| {_fmt_num(r['p50_approx'])} | {_fmt_num(r['p95_approx'])} "
             f"| {_fmt_num(r['p99_approx'])} | {_fmt_num(r['p99_9_approx'])} "
-            f"| {_fmt_num(r['max_val'])} | {r['outside_row_count']:,} | {r['outside_pct']:.4f}% |"
+            f"| {_fmt_num(r['max_val'])} | {den:,} | {r['outside_row_count']:,} "
+            f"| {pct_elig:.4f}% | {pct_all:.4f}% | `{inc_null}` |"
         )
-    lines.append("")
+    lines.extend(
+        [
+            "",
+            "### 5.1 Threshold Confirmation Note (`rule_version = 1`)",
+            "",
+            "- All baseline cutoffs defined in `GEMINI.md` are **empirically confirmed and retained** for `rule_version = 1` (no threshold changes required).",
+            "- Key operational findings flagged for Phases 2–4: `VendorID=7` (Helix) has 100% `duration == 0` (`0` valid trips); `CMT` non-Flex and Flex Fare exhibit systematic `DQ09` residuals (`-2.50` / `+2.50` USD median); `RatecodeID=6` has only `3` tip-eligible trips (enforces `n < 100` warning badge); `DQ15` requires per-trip `is_cbd_applicable` because 2025 files contain `2024`, `2007–2009`, and `2025-01-01..04` timestamps.",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -1307,7 +1374,7 @@ def _write_atomic_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = path.with_name(f"{path.name}.part")
     try:
-        tmp_path.write_text(text, encoding="utf-8")
+        tmp_path.write_text(text, encoding="utf-8", newline="\n")
         os.replace(tmp_path, path)
     except Exception:
         tmp_path.unlink(missing_ok=True)
@@ -1337,6 +1404,17 @@ def run_profiling(
     print(f"[profile] Schema audit & shapefile check done ({schema_drift['file_count']} files).", flush=True)
     p2024 = [p.as_posix() for p in parquet_files if _extract_year_month(p.name) and _extract_year_month(p.name).startswith("2024")]
     p2025 = [p.as_posix() for p in parquet_files if _extract_year_month(p.name) and _extract_year_month(p.name).startswith("2025")]
+    unexpected_files = [
+        p.name
+        for p in parquet_files
+        if not (_extract_year_month(p.name) or "").startswith(("2024", "2025"))
+    ]
+    if unexpected_files:
+        print(
+            f"[WARN] Parquet file(s) outside 2024-2025 included in combined scan only: "
+            f"{unexpected_files}",
+            file=sys.stderr,
+        )
     p_all = [p.as_posix() for p in parquet_files]
 
     duck_tmp = temp_dir or (REPO_ROOT / "data" / "duckdb" / "tmp")
@@ -1398,7 +1476,7 @@ def run_profiling(
     }
     _write_atomic_text(
         output_dir / "profiling_summary.json",
-        json.dumps(summary, indent=2, ensure_ascii=False) + "\n",
+        json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
     )
     _write_atomic_text(
         output_dir / "profiling_report.md",

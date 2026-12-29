@@ -81,6 +81,8 @@ Generated at: `2026-12-29T16:10:21Z` | Memory limit: `6GB`
 | `Zone` | `object` | 265 | 0 | 0.00% | 262 | `Allerton/Pelham Gardens` | `Yorkville West` | NULL | NULL | NULL | NULL | `Governor's Island/Ellis Island/Liberty Island` (3, 1.13%); `Corona` (2, 0.75%); `Allerton/Pelham Gardens` (1, 0.38%) |
 | `service_zone` | `object` | 265 | 0 | 0.00% | 5 | `Airports` | `Yellow Zone` | NULL | NULL | NULL | NULL | `Boro Zone` (205, 77.36%); `Yellow Zone` (55, 20.75%); `Airports` (2, 0.75%) |
 
+> Note: Loaded with `dtype=str, keep_default_na=False` to preserve literal `'N/A'` / `'Unknown'`; therefore `LocationID` min/max display lexicographically (`'1'`..`'99'`). Integer domain checks confirm 265 unique IDs (`1..265`) and 0 orphan references.
+
 ### 2.4 Taxi Zones Boundary Shapefile Attributes
 
 | Column | Type | Rows | Nulls | Null % | Distinct | Min | Max | p50 | p95 | p99 | p99.9 | Top 3 (most frequent) |
@@ -117,7 +119,7 @@ Generated at: `2026-12-29T16:10:21Z` | Memory limit: `6GB`
 | `DQ01` | Within-file exact 20-col excess duplicates | 5 (5 groups) |
 | `DQ01` | Cross-file-only exact 20-col excess duplicates | 0 |
 | `DQ01∩DQ03` | Within-file duplicate rows also outside window | 0 |
-| `DQ02` | Within-file 7-col near-duplicate groups / rows | 11 / 22 |
+| `DQ02` | Within-file 7-col near-duplicate groups / rows (pre-`DQ01` count) | 11 / 22 |
 | `DQ03` | Raw out-of-window / after `DQ01` | 59 / 59 |
 | `DQ01+DQ03` | Expected `dds.fact_taxi_trip` rows | 89,892,258 |
 | `DQ04` | Core error union (`dist<=0` OR `fare<0` OR `total<=0`) | 5,468,851 |
@@ -140,9 +142,12 @@ Generated at: `2026-12-29T16:10:21Z` | Memory limit: `6GB`
 | `DQ12` | `pax_1..6` in window vs `valid_trip AND pax_1..6` | 73,527,291 vs 70,460,519 |
 | `DQ13` | Flex Fare (`payment_type=0`) / 5-col co-missing | 15,703,126 / 15,703,126 |
 | `DQ13` | `RatecodeID=99` / `payment_type=5` / `payment_type IS NULL` / `PU=264` / `DO=264` | 1,271,371 / 7 / 0 / 203,073 / 291,548 |
-| `DQ15` | `cbd_congestion_fee` non-null 2024 / 2025 | 21 / 48,722,573 |
-| `DQ15` | First non-null / first `>0` pickup timestamp | `2007-12-05T18:45:00` / `2007-12-05T18:45:00` |
+| `DQ15` | `cbd_congestion_fee` non-null 2024 / 2025 / other years | 21 / 48,722,573 / 8 |
+| `DQ15` | First non-null / first `>0` pickup timestamp (across all years in 2025 files) | `2007-12-05T18:45:00` / `2007-12-05T18:45:00` |
 | `DQ15` | `2025-01-01..04` rows / positive CBD rows | 364,074 / 401 |
+
+> **Note on `DQ02`:** Near-duplicate detection runs within-file only; if a 7-col group contains both exact (`DQ01`) and near-duplicate rows, the reported row count includes the exact copies prior to `DQ01` removal (on 2024–2025 all 11 groups are distinct pairs = 22 rows).
+> **Note on `DQ15`:** `non_null_2024_rows` (21, positive=0) and `non_null_other_years_rows` (8, positive=5) are counted separately; pre-2024 timestamps fall in `DQ03` (out-of-window).
 
 ### 4.1 `DQ09` Residual Breakdown by Vendor & Flex Fare
 
@@ -194,12 +199,17 @@ Generated at: `2026-12-29T16:10:21Z` | Memory limit: `6GB`
 
 ## 5. Threshold Validation Table (Baseline Hypotheses vs. Empirical Quantiles)
 
-| Metric | Baseline Rule | Min | p50 (approx) | p95 (approx) | p99 (approx) | p99.9 (approx) | Max | Outside Rows | Outside % |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `trip_duration_sec` | `60..86400 sec` | -3,088,339.0000 | 795.5145 | 2,626.7529 | 4,274.4370 | 11,024.5677 | 892,846.0000 | 1,593,446 | 1.7726% |
-| `trip_distance` | `(0, 100] mi` | 0.0000 | 1.8034 | 13.4094 | 19.8125 | 37.0679 | 398,608.6200 | 2,183,746 | 2.4293% |
-| `avg_speed_mph` | `(0, 80] mph` | 0.0001 | 9.3899 | 24.2458 | 34.4739 | 53.1213 | 5,379,164.6000 | 8,745 | 0.0097% |
-| `fare_amount` | `[0, 1000] USD` | -2,261.2000 | 13.7669 | 61.2543 | 79.6409 | 154.4901 | 863,372.1200 | 3,579,735 | 3.9822% |
-| `total_amount` | `(0, 1000] USD` | -2,265.4500 | 21.1535 | 79.9309 | 104.9530 | 185.9667 | 863,380.3700 | 1,595,056 | 1.7744% |
-| `tip_fare_ratio_cc` | `<= 2.0 (200%)` | 0.0000 | 0.2611 | 0.4132 | 0.5393 | 1.3303 | 133.4639 | 16,466 | 0.0183% |
-| `passenger_count` | `1..6 pax` | 0 | 1.0000 | 3.0000 | 4.6737 | 6.0000 | 9 | 16,364,972 | 18.2051% |
+| Metric | Baseline Rule | Min | p50 (approx) | p95 (approx) | p99 (approx) | p99.9 (approx) | Max | Denominator | Outside Rows | % of Denom | % of All | Includes NULLs? |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| `trip_duration_sec` | `60..86400 sec` | -3,088,339.0000 | 795.5145 | 2,626.7529 | 4,274.4370 | 11,024.5677 | 892,846.0000 | 89,892,322 | 1,593,446 | 1.7726% | 1.7726% | `No` |
+| `trip_distance` | `(0, 100] mi` | 0.0000 | 1.8034 | 13.4094 | 19.8125 | 37.0679 | 398,608.6200 | 89,892,322 | 2,183,746 | 2.4293% | 2.4293% | `No` |
+| `avg_speed_mph` | `(0, 80] mph` | 0.0001 | 9.3899 | 24.2458 | 34.4739 | 53.1213 | 5,379,164.6000 | 86,845,938 | 8,745 | 0.0101% | 0.0097% | `No` |
+| `fare_amount` | `[0, 1000] USD` | -2,261.2000 | 13.7669 | 61.2543 | 79.6409 | 154.4901 | 863,372.1200 | 89,892,322 | 3,579,735 | 3.9822% | 3.9822% | `No` |
+| `total_amount` | `(0, 1000] USD` | -2,265.4500 | 21.1535 | 79.9309 | 104.9530 | 185.9667 | 863,380.3700 | 89,892,322 | 1,595,056 | 1.7744% | 1.7744% | `No` |
+| `tip_fare_ratio_cc` | `<= 2.0 (200%)` | 0.0000 | 0.2611 | 0.4132 | 0.5393 | 1.3303 | 133.4639 | 60,407,278 | 16,466 | 0.0273% | 0.0183% | `No` |
+| `passenger_count` | `1..6 pax` | 0 | 1.0000 | 3.0000 | 4.6737 | 6.0000 | 9 | 89,892,322 | 16,364,972 | 18.2051% | 18.2051% | `Yes` |
+
+### 5.1 Threshold Confirmation Note (`rule_version = 1`)
+
+- All baseline cutoffs defined in `GEMINI.md` are **empirically confirmed and retained** for `rule_version = 1` (no threshold changes required).
+- Key operational findings flagged for Phases 2–4: `VendorID=7` (Helix) has 100% `duration == 0` (`0` valid trips); `CMT` non-Flex and Flex Fare exhibit systematic `DQ09` residuals (`-2.50` / `+2.50` USD median); `RatecodeID=6` has only `3` tip-eligible trips (enforces `n < 100` warning badge); `DQ15` requires per-trip `is_cbd_applicable` because 2025 files contain `2024`, `2007–2009`, and `2025-01-01..04` timestamps.

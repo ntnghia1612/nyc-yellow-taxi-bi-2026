@@ -59,17 +59,20 @@
         <mxCell id="19" value="FAILURE / ROLLBACK PATH (FI-01..FI-04 — Atomic Recovery Guarantee)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fee2e2;strokeColor=#b91c1c;fontColor=#0f172a;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="40" y="625" width="1520" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="20" value="FI-01: Mid-stage crash&#10;DuckDB TX ROLLBACK&#10;Only prior month remains&#10;LSET unchanged" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
-          <mxGeometry x="180" y="685" width="290" height="100" as="geometry" />
+        <mxCell id="20" value="FI-01: Mid-stage crash&#10;DuckDB TX ROLLBACK&#10;Only prior month remains&#10;LSET unchanged" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=11;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="685" width="265" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="21" value="FI-02: Mid-Fact crash&#10;Fact TX ROLLBACK&#10;Stage stays 'STAGED'&#10;LSET unchanged" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
-          <mxGeometry x="530" y="685" width="290" height="100" as="geometry" />
+        <mxCell id="21" value="FI-02: Mid-Fact crash&#10;Fact TX ROLLBACK&#10;Stage stays 'STAGED'&#10;LSET unchanged" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=11;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="355" y="685" width="265" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="22" value="FI-03: dbt test FAIL&#10;audit.test_log='FAIL'&#10;Skip commit_watermark&#10;checkpoint stays 'STAGED'" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
-          <mxGeometry x="880" y="685" width="290" height="100" as="geometry" />
+        <mxCell id="22" value="FI-03: dbt test FAIL&#10;audit.test_log='FAIL'&#10;Skip commit_watermark&#10;checkpoint stays 'STAGED'" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=11;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="660" y="685" width="265" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="23" value="Safe Idempotent Re-run&#10;Deletes source_file_id in&#10;stage, fact &amp; duplicate_log&#10;-&gt; Zero duplicates!" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff7ed;strokeColor=#ea580c;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="1230" y="685" width="310" height="100" as="geometry" />
+        <mxCell id="44" value="FI-04: TLC Re-publish&#10;SHA-256 changed in manifest&#10;Triggers reload of file_id&#10;in stage, fact &amp; duplicate_log" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=11;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="965" y="685" width="265" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="Safe Idempotent Re-run&#10;Deletes source_file_id in&#10;stage, fact &amp; duplicate_log&#10;-&gt; Zero duplicates!" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff7ed;strokeColor=#ea580c;fontColor=#0f172a;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="685" width="275" height="100" as="geometry" />
         </mxCell>
         <mxCell id="24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="4" target="5">
           <mxGeometry relative="1" as="geometry" />
@@ -129,6 +132,12 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="43" value="retry" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#ea580c;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="22" target="23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="45" value="SHA diff" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#dc2626;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="7" target="44">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="46" value="reload" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#ea580c;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="44" target="23">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
