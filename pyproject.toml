@@ -43,3 +43,7 @@ extend-exclude = [".mage_data", "dbt_transformer/target", "dbt_transformer/logs"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# SQL queries and Markdown pipe-table templates are more readable unwrapped.
+"script/profile_raw_data.py" = ["E501"]

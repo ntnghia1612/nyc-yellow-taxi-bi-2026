@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" version="24.7.0">
+  <diagram id="page_1" name="Star Schema ERD">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="960" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Multidimensional Star Schema ERD — dds Schema (+ Outrigger &amp; SCD2 Snapshot)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#0f172a;strokeColor=#0f172a;fontColor=#f8fafc;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="24" width="1520" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="dds.fact_taxi_trip&#10;(89,892,258 rows | Grain: 1 deduped in-window trip)&#10;────────────────────────────────────&#10;PK  trip_key (VARCHAR, deterministic hash)&#10;FK  pickup_date_key, dropoff_date_key -&gt; dim_date&#10;FK  pickup_time_key, dropoff_time_key -&gt; dim_time&#10;FK  pickup_location_key, dropoff_location_key -&gt; dim_location&#10;FK  vendor_key -&gt; dim_vendor&#10;FK  rate_code_key -&gt; dim_rate_code&#10;FK  payment_type_key -&gt; dim_payment_type&#10;FK  trip_profile_key -&gt; dim_trip_profile&#10;────────────────────────────────────&#10;Timestamps (2): pickup_ts, dropoff_ts&#10;Lineage (7): source_file_id, source_row_number,&#10;  record_hash, source_batch_id, rule_version,&#10;  dw_created_at, dw_updated_at&#10;Operational (4): trip_distance, passenger_count,&#10;  trip_duration_sec, avg_speed_mph&#10;Monetary (14x DECIMAL(18,2) + 1x (18,4)): fare, extra,&#10;  mta_tax, tip, tolls, improvement, congestion,&#10;  airport_fee, cbd_congestion_fee, total_amount,&#10;  total_amount_ex_cbd, known_component_sum,&#10;  amount_residual_known, amount_residual_strict,&#10;  trip_tip_pct DECIMAL(18,4)&#10;KPI Masks 0/1 (8): recorded, valid, revenue_elig,&#10;  pax_elig, speed_elig, tip_elig, pu_elig, do_elig&#10;Flags (4 desc + 11 issue + 3 summary): is_flex_fare,&#10;  is_cbd_applicable, is_pu/do_mappable, atomic issues,&#10;  is_invalid_trip, quality_issue_count, primary_dq_reason" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef9c3;strokeColor=#a16207;fontColor=#0f172a;fontSize=11;fontStyle=0;align=left;verticalAlign=top;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="560" y="140" width="480" height="540" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="dds.dim_date  (733 rows | SCD0)&#10;──────────────────────────&#10;PK  date_key (YYYYMMDD; 0=Missing)&#10;2024-01-01..2026-01-01 + key 0&#10;Year -&gt; Quarter -&gt; Month -&gt; Day&#10;year_month, days_in_month,&#10;is_analysis_window, is_weekend,&#10;is_holiday, holiday_name (US)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#0f172a;fontSize=11;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="60" y="120" width="360" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="dds.dim_time  (1,441 rows | SCD0)&#10;──────────────────────────&#10;PK  time_key (minute_of_day+1; 0=Missing)&#10;Time Period -&gt; Hour -&gt; Minute&#10;Early Morning (00–05) | Morning (06–11)&#10;Afternoon (12–16) | Evening (17–20)&#10;Night (21–23)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#0f172a;fontSize=11;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="60" y="320" width="360" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="dds.dim_location  (266 rows | SCD1)&#10;──────────────────────────&#10;PK  location_key (= LocationID; 0=Missing)&#10;Location Group -&gt; Borough -&gt; Zone&#10;All 5 NYC boroughs explicit (incl. Staten Island)&#10;EWR | Unknown (264) | Outside NYC (265='N/A')&#10;service_zone, is_airport, has_geometry" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#0f172a;fontSize=11;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="60" y="505" width="360" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="dds.dim_location_geometry&#10;(263 rows | Outrigger SCD1)&#10;PK/FK location_key (1:0..1)&#10;wkt_epsg4326, geometry_type,&#10;centroid_lat, centroid_lon&#10;(computed EPSG:2263 -&gt; 4326)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#e0e7ff;strokeColor=#4338ca;fontColor=#0f172a;fontSize=10;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="60" y="705" width="245" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="dds.snap_taxi_zone&#10;(265+ rows | ACTIVE SCD2)&#10;PK dbt_scd_id | NK LocationID&#10;Tracks zone_name, borough,&#10;service_zone history&#10;dbt_valid_from / dbt_valid_to" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fae8ff;strokeColor=#a21caf;fontColor=#0f172a;fontSize=10;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="325" y="705" width="215" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="dds.dim_vendor  (5 rows | SCD1 seed)&#10;──────────────────────────&#10;PK  vendor_key (1..4; 0=Missing)&#10;1=CMT (core), 2=VTS (core)&#10;6=Myle, 7=Helix (100% dur=0!)&#10;Attr: is_core_vendor (0/1)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#1d4ed8;fontColor=#0f172a;fontSize=11;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="120" width="360" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="dds.dim_rate_code  (8 rows | SCD1 seed)&#10;──────────────────────────&#10;PK  rate_code_key (1..6, 7=RC99; 0=Missing)&#10;Rate Group -&gt; Rate Code&#10;1 Standard | 2 JFK | 3 Newark&#10;4 Nassau/Westch. | 5 Negotiated&#10;6 Group Ride (n=3 tip!) | 99 Null/Unknown" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#1d4ed8;fontColor=#0f172a;fontSize=11;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="285" width="360" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="dds.dim_payment_type  (8 rows | SCD1 seed)&#10;──────────────────────────&#10;PK  payment_type_key (1..7; 0=Missing)&#10;Payment Group -&gt; Payment Type&#10;0 Flex Fare (key 1) | 1 CC | 2 Cash&#10;3 No Charge | 4 Dispute | 5 Unknown (key 6)&#10;6 Voided Trip" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#1d4ed8;fontColor=#0f172a;fontSize=11;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="460" width="360" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="dds.dim_trip_profile  (73 rows | SCD0 Junk)&#10;──────────────────────────&#10;PK  trip_profile_key (1..72; 0=Missing)&#10;passenger_group (4): Solo / 2–4 / 5+ / Unknown&#10;distance_band (6): Invalid / Short / Medium /&#10;  Long / Very Long / Outlier (&gt;100 mi)&#10;store_and_fwd_flag (3): N / Y / Missing" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#0f172a;fontSize=11;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="635" width="360" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="KEY 0 &amp; SURROGATE KEY CONTRACT (DQ13):  Deterministic integer keys only (never ROW_NUMBER()).  Key 0 = Missing / NULL / Out-of-range dropoff date (COALESCE(dd.date_key, 0)).  Source-coded Unknowns (RatecodeID=99 -&gt; 7, payment_type=5 -&gt; 6, LocationID=264 -&gt; 264) NEVER collapse to key 0." style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#475569;fontColor=#0f172a;fontSize=11;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="560" y="720" width="600" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="1:N (PU &amp; DO)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="4" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="1:N (PU &amp; DO)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="5" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="1:N (PU &amp; DO)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="6" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="1:0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#4338ca;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="LocationID" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#a21caf;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="6" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="9" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="10" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="11" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="12" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
