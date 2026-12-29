@@ -1,0 +1,16 @@
+# Extra packages layered onto mageai/mageai:0.9.81-python3.11.
+# Core warehouse versions are pinned to match pyproject.toml / uv.lock AND mage-ai 0.9.81
+# (which ships duckdb==1.4.3, dbt-core==1.10.20, dbt-duckdb==1.10.1, protobuf>=6.0,<7).
+# Keep numpy<2 and pyarrow<21 so great-expectations==0.18.12 stays intact.
+duckdb==1.4.3
+dbt-core==1.10.20
+dbt-duckdb==1.10.1
+geopandas==1.1.4
+pyogrio==0.13.0
+shapely==2.2.0
+topojson==2.2
+numpy>=1.26.0,<2.0.0
+pyarrow>=17.0.0,<21.0.0
+holidays==0.86
+httpx==0.29.0
+

@@ -1,0 +1,19 @@
+# Relative paths resolve from the process CWD (not this file's directory).
+# Run dbt from the repository root:
+#   dbt debug --project-dir dbt_transformer --profiles-dir dbt_transformer
+# Ensure data/duckdb/tmp exists before running dbt (created by init_duckdb.py).
+nyc_taxi_bi:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', 'data/duckdb/warehouse.duckdb') }}"
+      schema: main
+      threads: 4
+      extensions:
+        - parquet
+      settings:
+        memory_limit: "{{ env_var('DUCKDB_MEMORY_LIMIT', '6GB') }}"
+        temp_directory: "{{ env_var('DUCKDB_TEMP_DIR', 'data/duckdb/tmp') }}"
+        preserve_insertion_order: false
+

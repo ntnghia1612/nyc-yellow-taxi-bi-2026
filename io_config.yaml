@@ -1,0 +1,5 @@
+version: 0.1.1
+default:
+  # Mage AI env_var() expects a single argument; set DUCKDB_PATH in .env / docker-compose.yml.
+  DUCKDB_DATABASE: "{{ env_var('DUCKDB_PATH') }}"
+  DUCKDB_SCHEMA: stage
