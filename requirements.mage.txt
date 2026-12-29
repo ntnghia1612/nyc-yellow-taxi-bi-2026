@@ -1,0 +1,12 @@
+# Extra packages layered onto the official Mage AI image for DuckDB + dbt + geospatial pipelines.
+# Pin pyarrow<21 and numpy<2 so mage-ai's great-expectations==0.18.12 constraint stays intact.
+duckdb>=1.1.0
+dbt-duckdb>=1.8.0
+geopandas>=1.0.0
+pyogrio>=0.9.0
+shapely>=2.0.0
+topojson>=1.9
+numpy>=1.26.0,<2.0.0
+pyarrow>=17.0.0,<21.0.0
+holidays>=0.58
+httpx>=0.27.0

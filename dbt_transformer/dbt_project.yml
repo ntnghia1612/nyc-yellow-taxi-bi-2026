@@ -1,0 +1,36 @@
+name: 'nyc_taxi_bi'
+version: '1.0.0'
+config-version: 2
+
+profile: 'nyc_taxi_bi'
+
+# Explicit paths matching project_Demo (singular model/ and snapshot/) + macros/seeds/tests
+model-paths: ["model"]
+snapshot-paths: ["snapshot"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  nyc_taxi_bi:
+    staging:
+      +materialized: table
+      +schema: stage
+    dds:
+      +materialized: table
+      +schema: dds
+    olap:
+      +materialized: table
+      +schema: olap
+
+seeds:
+  nyc_taxi_bi:
+    +schema: dds
+
+snapshots:
+  nyc_taxi_bi:
+    +target_schema: dds

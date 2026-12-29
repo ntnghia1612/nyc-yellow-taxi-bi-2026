@@ -1,0 +1,14 @@
+nyc_taxi_bi:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../data/duckdb/warehouse.duckdb') }}"
+      schema: main
+      threads: 4
+      extensions:
+        - parquet
+      settings:
+        memory_limit: "{{ env_var('DUCKDB_MEMORY_LIMIT', '6GB') }}"
+        temp_directory: "{{ env_var('DUCKDB_TEMP_DIR', '../data/duckdb/tmp') }}"
+        preserve_insertion_order: false

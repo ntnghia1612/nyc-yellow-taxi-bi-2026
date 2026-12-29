@@ -1,0 +1,22 @@
+services:
+  mage:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nyc_taxi_bi_mage
+    command: mage start nyc_yellow_taxi_bi_2026
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      USER_CODE_PATH: /home/src/nyc_yellow_taxi_bi_2026
+      DUCKDB_PATH: /home/src/nyc_yellow_taxi_bi_2026/data/duckdb/warehouse.duckdb
+      DUCKDB_TEMP_DIR: /home/src/nyc_yellow_taxi_bi_2026/data/duckdb/tmp
+      DUCKDB_MEMORY_LIMIT: ${DUCKDB_MEMORY_LIMIT:-6GB}
+      DBT_PROFILES_DIR: /home/src/nyc_yellow_taxi_bi_2026/dbt_transformer
+      MAGE_DATA_DIR: /home/src/nyc_yellow_taxi_bi_2026/.mage_data
+    ports:
+      - "${MAGE_PORT:-6789}:6789"
+    volumes:
+      - .:/home/src/nyc_yellow_taxi_bi_2026
+    restart: unless-stopped

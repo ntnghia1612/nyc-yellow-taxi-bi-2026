@@ -1,0 +1,32 @@
+# Raw data, DuckDB database, and exported Power BI artifacts
+data/landing/
+data/duckdb/
+data/export_parquet/
+*.duckdb
+*.duckdb.wal
+*.part
+
+# dbt build artifacts
+dbt_transformer/target/
+dbt_transformer/logs/
+dbt_transformer/dbt_packages/
+dbt_transformer/.user.yml
+
+# Mage AI runtime state
+.mage_data/
+
+# Python / uv / test / lint caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local secrets / environment overrides
+.env
+.env.local
+
+# OS / IDE noise
+.DS_Store
+Thumbs.db
+.vscode/
