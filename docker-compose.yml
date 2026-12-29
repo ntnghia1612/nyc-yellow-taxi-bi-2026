@@ -16,7 +16,8 @@ services:
       DBT_PROFILES_DIR: /home/src/nyc_yellow_taxi_bi_2026/dbt_transformer
       MAGE_DATA_DIR: /home/src/nyc_yellow_taxi_bi_2026/.mage_data
     ports:
-      - "${MAGE_PORT:-6789}:6789"
+      - "127.0.0.1:${MAGE_PORT:-6789}:6789"
     volumes:
       - .:/home/src/nyc_yellow_taxi_bi_2026
     restart: unless-stopped
+

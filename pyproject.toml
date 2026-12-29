@@ -4,9 +4,9 @@ version = "0.1.0"
 description = "CSC12107 BI Practical Project: NYC Yellow Taxi 2024-2025 Data Warehouse (Mage AI + DuckDB + dbt Core + Power BI)"
 requires-python = ">=3.11,<3.12"
 dependencies = [
-    "duckdb>=1.1.0",
-    "dbt-core>=1.8.0,<2.0.0",
-    "dbt-duckdb>=1.8.0",
+    "duckdb==1.4.3",
+    "dbt-core==1.10.20",
+    "dbt-duckdb==1.10.1",
     "geopandas>=1.0.0",
     "pyogrio>=0.9.0",
     "shapely>=2.0.0",
@@ -20,6 +20,7 @@ dependencies = [
 
 # Mage AI is intentionally isolated in Dockerfile / requirements.mage.txt (Option A)
 # because mage-ai pulls great-expectations==0.18.12 which forces numpy<2.0.
+# duckdb / dbt-core / dbt-duckdb are pinned to match mageai/mageai:0.9.81-python3.11.
 
 [dependency-groups]
 dev = [

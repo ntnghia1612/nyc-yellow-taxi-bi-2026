@@ -4,6 +4,7 @@ data/duckdb/
 data/export_parquet/
 *.duckdb
 *.duckdb.wal
+*.duckdb.tmp
 *.part
 
 # dbt build artifacts
@@ -24,7 +25,8 @@ __pycache__/
 
 # Local secrets / environment overrides
 .env
-.env.local
+.env.*
+!.env.example
 
 # OS / IDE noise
 .DS_Store

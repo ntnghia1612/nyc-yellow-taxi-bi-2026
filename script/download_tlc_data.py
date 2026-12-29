@@ -15,6 +15,7 @@ import json
 import os
 import sys
 import time
+import zipfile
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
@@ -93,8 +94,8 @@ def compute_file_sha256(path: Path) -> str:
 def inspect_file_metadata(path: Path, file_type: str) -> tuple[int | None, list[str] | None]:
     """Extract row count and raw column names without loading full trip datasets into RAM."""
     if file_type == "yellow_trip":
-        pf = pq.ParquetFile(path)
-        return int(pf.metadata.num_rows), list(pf.schema_arrow.names)
+        with path.open("rb") as fh, pq.ParquetFile(fh) as pf:
+            return int(pf.metadata.num_rows), list(pf.schema_arrow.names)
     if file_type == "taxi_zone_lookup":
         with path.open("r", encoding="utf-8-sig", newline="") as fh:
             reader = csv.reader(fh)
@@ -103,6 +104,14 @@ def inspect_file_metadata(path: Path, file_type: str) -> tuple[int | None, list[
                 return 0, []
             row_count = sum(1 for row in reader if row)
             return row_count, header
+    if file_type == "taxi_zones_boundary":
+        if not zipfile.is_zipfile(path):
+            raise ValueError(f"Invalid ZIP archive: {path}")
+        with zipfile.ZipFile(path) as zf:
+            bad_member = zf.testzip()
+            if bad_member is not None:
+                raise ValueError(f"Corrupt ZIP member '{bad_member}' in {path}")
+        return None, None
     return None, None
 
 
@@ -166,7 +175,7 @@ def write_manifest_atomic(
         destination.parent.mkdir(parents=True, exist_ok=True)
         tmp_path = destination.with_name(f"{destination.name}.part")
         try:
-            tmp_path.write_text(serialized, encoding="utf-8")
+            tmp_path.write_text(serialized, encoding="utf-8", newline="\n")
             os.replace(tmp_path, destination)
         except Exception:
             tmp_path.unlink(missing_ok=True)
@@ -186,37 +195,63 @@ def download_target(
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> DownloadResult:
     """Download one TLC file atomically with streaming SHA-256 and footer inspection."""
+    if max_retries < 1:
+        raise ValueError("--max-retries must be >= 1")
+    if timeout_seconds <= 0:
+        raise ValueError("--timeout must be > 0")
+    if backoff_seconds < 0:
+        raise ValueError("backoff_seconds must be >= 0")
+
     landing_dir.mkdir(parents=True, exist_ok=True)
     dest_path = landing_dir / target.file_name
     part_path = landing_dir / f"{target.file_name}.part"
 
     if not force and dest_path.exists() and dest_path.stat().st_size > 0:
         local_size = dest_path.stat().st_size
+        size_matches_entry = (
+            existing_entry is not None and existing_entry.get("byte_size") == local_size
+        )
         if (
-            existing_entry is not None
-            and existing_entry.get("byte_size") == local_size
+            size_matches_entry
             and existing_entry.get("sha256")
             and "column_names" in existing_entry
             and "row_count" in existing_entry
         ):
             return DownloadResult(entry=existing_entry, status="skipped")
 
-        row_count, column_names = inspect_file_metadata(dest_path, target.file_type)
-        entry = {
-            "file_name": target.file_name,
-            "file_type": target.file_type,
-            "year_month": target.year_month,
-            "source_url": target.source_url,
-            "etag": existing_entry.get("etag") if existing_entry else None,
-            "byte_size": local_size,
-            "row_count": row_count,
-            "column_names": column_names,
-            "sha256": compute_file_sha256(dest_path),
-            "downloaded_at": (
-                existing_entry.get("downloaded_at") if existing_entry else _utc_now_iso()
-            ),
-        }
-        return DownloadResult(entry=entry, status="skipped")
+        if existing_entry is None or size_matches_entry:
+            try:
+                row_count, column_names = inspect_file_metadata(dest_path, target.file_type)
+            except Exception as exc:
+                print(
+                    f"[WARN] Existing {target.file_name} failed validation ({exc}); "
+                    "re-downloading.",
+                    file=sys.stderr,
+                )
+            else:
+                entry = {
+                    "file_name": target.file_name,
+                    "file_type": target.file_type,
+                    "year_month": target.year_month,
+                    "source_url": target.source_url,
+                    "etag": existing_entry.get("etag") if size_matches_entry else None,
+                    "byte_size": local_size,
+                    "row_count": row_count,
+                    "column_names": column_names,
+                    "sha256": compute_file_sha256(dest_path),
+                    "downloaded_at": (
+                        (existing_entry.get("downloaded_at") if size_matches_entry else None)
+                        or _utc_now_iso()
+                    ),
+                }
+                return DownloadResult(entry=entry, status="skipped")
+        else:
+            print(
+                f"[WARN] Local size mismatch for {target.file_name} "
+                f"(local={local_size}, manifest={existing_entry.get('byte_size')}); "
+                "re-downloading.",
+                file=sys.stderr,
+            )
 
     factory = client_factory or (
         lambda: httpx.Client(follow_redirects=True, timeout=timeout_seconds)
@@ -258,8 +293,8 @@ def download_target(
             if bytes_written == 0:
                 raise ValueError(f"Empty download received for {target.file_name}")
 
+            row_count, column_names = inspect_file_metadata(part_path, target.file_type)
             os.replace(part_path, dest_path)
-            row_count, column_names = inspect_file_metadata(dest_path, target.file_type)
             new_sha = digest.hexdigest()
             entry = {
                 "file_name": target.file_name,
@@ -276,6 +311,14 @@ def download_target(
             sha_changed = previous_sha is not None and previous_sha != new_sha
             status = "redownloaded" if had_existing_file else "downloaded"
             return DownloadResult(entry=entry, status=status, sha256_changed=sha_changed)
+        except httpx.HTTPStatusError as exc:
+            part_path.unlink(missing_ok=True)
+            status_code = exc.response.status_code
+            if 400 <= status_code < 500 and status_code not in (408, 429):
+                raise
+            last_error = exc
+            if attempt < max_retries:
+                sleep_fn(backoff_seconds * (2 ** (attempt - 1)))
         except Exception as exc:
             part_path.unlink(missing_ok=True)
             last_error = exc
@@ -312,6 +355,12 @@ def sync_tlc_data(
 
     if max_workers < 1:
         raise ValueError("--max-workers must be >= 1")
+    if max_retries < 1:
+        raise ValueError("--max-retries must be >= 1")
+    if timeout_seconds <= 0:
+        raise ValueError("--timeout must be > 0")
+    if backoff_seconds < 0:
+        raise ValueError("backoff_seconds must be >= 0")
 
     existing_manifest = load_manifest(manifest_path)
     results: list[DownloadResult] = []
@@ -343,14 +392,14 @@ def sync_tlc_data(
             else:
                 results.append(res)
                 existing_manifest[target.file_name] = res.entry
+                write_manifest_atomic(
+                    manifest_path, existing_manifest.values(), copy_to=copy_manifest_to
+                )
                 changed_note = " (SHA-256 CHANGED)" if res.sha256_changed else ""
                 print(
                     f"[{res.status.upper()}] {target.file_name} "
                     f"({res.entry['byte_size']:,} B){changed_note}"
                 )
-
-    if results:
-        write_manifest_atomic(manifest_path, existing_manifest.values(), copy_to=copy_manifest_to)
 
     if errors:
         failed_names = ", ".join(name for name, _ in errors)

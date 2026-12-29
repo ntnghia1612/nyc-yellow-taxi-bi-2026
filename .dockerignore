@@ -1,0 +1,16 @@
+.git/
+.venv/
+data/
+.mage_data/
+dbt_transformer/target/
+dbt_transformer/logs/
+dbt_transformer/dbt_packages/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+docs/
+tests/
