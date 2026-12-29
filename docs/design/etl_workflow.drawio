@@ -1,0 +1,137 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" version="24.7.0">
+  <diagram id="page_1" name="ETL Workflow &amp; Rollback">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Automated Mage AI + dbt Core ETL Pipeline (nyc_taxi_bi_pipeline) — Atomic Watermark &amp; Failure Rollback" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#0f172a;strokeColor=#0f172a;fontColor=#f8fafc;fontSize=17;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="24" width="1520" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="ROW 1 — INIT, MANIFEST, INCREMENTAL STAGING &amp; DQ CLEANING (Docker Mage AI -&gt; DuckDB stage)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#e2e8f0;strokeColor=#64748b;fontColor=#0f172a;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="1520" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="1. init_duckdb&#10;Auto-mkdir tmp/&#10;5 schemas + etl/audit&#10;tables" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f8fafc;strokeColor=#334155;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="50" y="160" width="175" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="2. load_manifest&#10;Upsert JSON -&gt;&#10;audit.source_manifest&#10;(SHA-256 + schema)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f8fafc;strokeColor=#334155;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="265" y="160" width="195" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="3. get_lset_cet&#10;Read etl.metadata&#10;Compute CET batch&#10;(&lt;=2 months/run)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f8fafc;strokeColor=#334155;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="500" y="160" width="185" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="4a. load_yellow_trips&#10;Skip COMPLETED+same SHA&#10;Reload changed/pending&#10;DELETE+INSERT by file_id" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="725" y="145" width="225" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="4b. load_reference_data&#10;CSV keep_default_na=False&#10;SHP nested zip EPSG:2263&#10;-&gt; centroids -&gt; EPSG:4326" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="725" y="250" width="225" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="5. clean_stage&#10;DQ01 20-col dedup FIRST&#10;-&gt; audit.duplicate_log&#10;DQ03 window SECOND&#10;Flags + residuals + reason" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef3c7;strokeColor=#b45309;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="990" y="160" width="240" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="6. duckdbloader&#10;Commit stage TX&#10;file_checkpoint='STAGED'&#10;(NEVER advances LSET!)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fde68a;strokeColor=#92400e;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="160" width="275" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="ROW 2 — DBT SNAPSHOT/RUN/TEST, ATOMIC WATERMARK COMMIT &amp; BI EXPORT" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#0f172a;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="390" width="1520" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="7. dbt seed&#10;dim_vendor&#10;dim_rate_code&#10;dim_payment_type" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="50" y="455" width="180" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="8. dbt snapshot&#10;snap_taxi_zone.sql&#10;(Active SCD Type 2&#10;zone history)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fae8ff;strokeColor=#a21caf;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="270" y="455" width="195" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="9. dbt run (dds)&#10;7 Dims + geom outrigger&#10;fact_taxi_trip&#10;(DELETE+INSERT file_id,&#10;COALESCE(date_key,0))" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="505" y="455" width="220" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="10. dbt run (olap)&#10;cube_taxi_trip&#10;(date_level+grouping_id)&#10;+ 10 Power BI marts" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#1d4ed8;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="765" y="455" width="215" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="11. dbt test (GATE)&#10;Organic generic tests&#10;+ INV-01..INV-06&#10;Log -&gt; audit.test_log" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="455" width="215" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="12. commit_watermark&#10;ONLY on 100% pass:&#10;LSET = CET&#10;checkpoint='COMPLETED'" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#86efac;strokeColor=#166534;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1275" y="455" width="150" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="13. Export&#10;export_parquet (ZSTD)&#10;export_topojson&#10;(EPSG:4326)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fce7f3;strokeColor=#be185d;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1445" y="455" width="115" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="FAILURE / ROLLBACK PATH (FI-01..FI-04 — Atomic Recovery Guarantee)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fee2e2;strokeColor=#b91c1c;fontColor=#0f172a;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="625" width="1520" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="FI-01: Mid-stage crash&#10;DuckDB TX ROLLBACK&#10;Only prior month remains&#10;LSET unchanged" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="180" y="685" width="290" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="FI-02: Mid-Fact crash&#10;Fact TX ROLLBACK&#10;Stage stays 'STAGED'&#10;LSET unchanged" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="530" y="685" width="290" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="FI-03: dbt test FAIL&#10;audit.test_log='FAIL'&#10;Skip commit_watermark&#10;checkpoint stays 'STAGED'" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#dc2626;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="880" y="685" width="290" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="Safe Idempotent Re-run&#10;Deletes source_file_id in&#10;stage, fact &amp; duplicate_log&#10;-&gt; Zero duplicates!" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff7ed;strokeColor=#ea580c;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="685" width="310" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="25" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="5" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="26" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="27" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="6" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="28" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="7" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="29" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="8" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="30" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="9" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="31" value="STAGED" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="10" target="12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="32" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="12" target="13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="33" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="13" target="14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="34" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="14" target="15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="35" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="15" target="16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="36" value="PASS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="16" target="17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="37" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="17" target="18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="38" value="error" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#dc2626;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="7" target="20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="39" value="error" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#dc2626;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="14" target="21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="40" value="FAIL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#dc2626;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="16" target="22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="41" value="retry" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#ea580c;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="20" target="23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="42" value="retry" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#ea580c;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="21" target="23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="43" value="retry" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#ea580c;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="22" target="23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

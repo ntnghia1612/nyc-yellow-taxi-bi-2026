@@ -1,0 +1,122 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" version="24.7.0">
+  <diagram id="page_1" name="3-Tier DW Architecture">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="920" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="NYC Yellow Taxi BI 2024–2025 — 3-Tier Data Warehouse &amp; Control Architecture" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#0f172a;strokeColor=#0f172a;fontColor=#f8fafc;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="24" width="1520" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="Orchestration &amp; Runtime (Option A):  Windows uv (script/, profiling, dbt-duckdb, pytest, ruff)  |  Docker Compose Mage AI (localhost:6789, extensions:[parquet], memory_limit=6GB)  |  dbt macros/generate_schema_name.sql -&gt; clean stage/dds/olap schemas" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="96" width="1520" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="TIER 1 — DATA SOURCES&#10;(data/landing/, read-only)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ede9fe;strokeColor=#6d28d9;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="180" width="270" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="Yellow Taxi 2024–2025&#10;24 Parquet Files&#10;89,892,322 rows | 1.42 GiB&#10;2024: 19 cols | 2025: 20 cols&#10;(+cbd_congestion_fee)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f5f3ff;strokeColor=#7c3aed;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="250" width="270" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="Taxi Zones Lookup&#10;taxi_zone_lookup.csv&#10;265 rows | keep_default_na=False&#10;Preserves literal 'N/A' &amp; 'Unknown'" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f5f3ff;strokeColor=#7c3aed;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="405" width="270" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="Taxi Zones Boundary&#10;taxi_zones.zip&#10;taxi_zones/taxi_zones.shp&#10;263 polygons | EPSG:2263&#10;(264 &amp; 265 missing geom)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f5f3ff;strokeColor=#7c3aed;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="540" width="270" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="TIER 2A — STAGING (DuckDB: stage)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef3c7;strokeColor=#b45309;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="365" y="180" width="275" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="stage.yellow_trip&#10;DELETE+INSERT by source_file_id&#10;Unified 20 cols (union_by_name)&#10;CBD NULL for 2024 schema-missing" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fffbeb;strokeColor=#d97706;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="365" y="250" width="275" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="stage.taxi_zone &amp; taxi_zone_shape&#10;Full replace reference tables&#10;Repair EPSG:2263 -&gt; centroids&#10;-&gt; transform to EPSG:4326 WKT" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fffbeb;strokeColor=#d97706;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="365" y="395" width="275" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="stage.clean_trip&#10;DQ01 (20-col NULL-safe, 5 dups) FIRST&#10;DQ03 (window, 59 rows) SECOND&#10;11 atomic DQ flags + primary_dq_reason&#10;residual_known vs. residual_strict" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fffbeb;strokeColor=#d97706;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="365" y="540" width="275" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="TIER 2B — DDS (DuckDB: dds)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="695" y="180" width="285" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="dds.fact_taxi_trip&#10;89,892,258 rows | DECIMAL(18,2)&#10;11 keys | 2 ts | 7 lineage&#10;4 ops | 15 money | 8 KPI masks&#10;4 desc + 11 issue + 3 summary DQ" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="695" y="250" width="285" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="7 Conformed Dimensions&#10;dim_date (733, SCD0)&#10;dim_time (1,441, SCD0)&#10;dim_location (266, SCD1)&#10;dim_vendor (5) | dim_rate_code (8)&#10;dim_payment_type (8)&#10;dim_trip_profile (73, junk SCD0)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="695" y="420" width="285" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="Outrigger + Active SCD2&#10;dim_location_geometry (263, 1:0..1)&#10;snap_taxi_zone (dbt snapshot, SCD2)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#bbf7d0;strokeColor=#15803d;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="695" y="585" width="285" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="TIER 3A — OLAP (DuckDB: olap)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#1d4ed8;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1035" y="180" width="245" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="olap.cube_taxi_trip&#10;ROLLUP(year, quarter, month)&#10;x CUBE(borough, vendor,&#10;payment_type, rate_code)&#10;date_level + grouping_id&#10;Additive sums/counts only" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#2563eb;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1035" y="250" width="245" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="10 Power BI Marts&#10;pbi_daily_kpi&#10;pbi_monthly_decomp&#10;pbi_zone_vendor_time&#10;pbi_payment_zone_month&#10;pbi_pickup_dropoff_time&#10;pbi_trip_profile | pbi_top_routes&#10;pbi_rate_code_perf&#10;pbi_zone_spatial | pbi_dq_audit" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#eff6ff;strokeColor=#2563eb;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1035" y="425" width="245" height="245" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="TIER 3B — PRESENTATION (BI)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fce7f3;strokeColor=#be185d;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1335" y="180" width="225" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="data/export_parquet/&#10;ZSTD Parquet marts + dims&#10;+&#10;nyc_taxi_zones.topojson&#10;(EPSG:4326, LocationID key)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fdf2f8;strokeColor=#db2777;fontColor=#0f172a;fontSize=12;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1335" y="260" width="225" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="Power BI Desktop (6 Pages)&#10;AR-B1..B8 | AR-A1..A5a/b | AR-DQ&#10;All 5 NYC boroughs explicit&#10;Choropleth Shape Map + Outside Map&#10;DAX weighted ratios + n&lt;100 badge&#10;DQ16 coverage &amp; ex-CBD YoY" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fdf2f8;strokeColor=#db2777;fontColor=#0f172a;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1335" y="445" width="225" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="CROSS-CUTTING CONTROL &amp; AUDIT SCHEMAS  |  etl.metadata(source_name, lset, cet) [committed ONLY by commit_watermark.py post dbt test]  |  audit.etl_batch  •  audit.etl_step_log  •  audit.source_manifest (SHA-256)  •  audit.file_checkpoint (STAGED -&gt; COMPLETED)  •  audit.test_log  •  audit.duplicate_log (5 DQ01 rows)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#475569;fontColor=#0f172a;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="720" width="1520" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="Note: Phase 1A verified 89,892,322 = 89,892,258 (Fact) + 5 (DQ01 within-file) + 59 (DQ03 out-of-window); cross-file duplicates = 0; DQ01∩DQ03 = 0; orphan PU/DO = 0." style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#94a3b8;fontColor=#334155;fontSize=11;fontStyle=0;align=center;verticalAlign=middle;spacing=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="815" width="1520" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="24" value="stream" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="5" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="25" value="CSV" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="6" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="26" value="SHP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="7" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="27" value="DQ01-&gt;03" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="9" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="28" value="fact load" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="11" target="13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="29" value="dim load" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="10" target="14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="30" value="SCD2/WKT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="10" target="15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="31" value="ROLLUP×CUBE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="13" target="17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="32" value="marts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="13" target="18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="33" value="ZSTD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="17" target="20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="34" value="ZSTD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="18" target="20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="35" value="TopoJSON" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="15" target="20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="36" value="Import" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#1e293b;" edge="1" parent="1" source="20" target="21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="37" value="audit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#64748b;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="11" target="22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="38" value="test_log" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#64748b;strokeWidth=2;fontSize=10;fontColor=#1e293b;dashed=1;" edge="1" parent="1" source="13" target="22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,4613 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-29T16:10:21Z",
+  "memory_limit": "6GB",
+  "schema_drift": {
+    "file_count": 24,
+    "per_file_sum_rows": 89892322,
+    "total_bytes": 1522975012,
+    "smallest_file": {
+      "file_name": "yellow_tripdata_2024-01.parquet",
+      "year_month": "2024-01",
+      "byte_size": 49961641,
+      "row_count": 2964624,
+      "column_count": 19,
+      "columns": [
+        {
+          "name": "VendorID",
+          "arrow_type": "int32"
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "arrow_type": "timestamp[us]"
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "arrow_type": "timestamp[us]"
+        },
+        {
+          "name": "passenger_count",
+          "arrow_type": "int64"
+        },
+        {
+          "name": "trip_distance",
+          "arrow_type": "double"
+        },
+        {
+          "name": "RatecodeID",
+          "arrow_type": "int64"
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "arrow_type": "large_string"
+        },
+        {
+          "name": "PULocationID",
+          "arrow_type": "int32"
+        },
+        {
+          "name": "DOLocationID",
+          "arrow_type": "int32"
+        },
+        {
+          "name": "payment_type",
+          "arrow_type": "int64"
+        },
+        {
+          "name": "fare_amount",
+          "arrow_type": "double"
+        },
+        {
+          "name": "extra",
+          "arrow_type": "double"
+        },
+        {
+          "name": "mta_tax",
+          "arrow_type": "double"
+        },
+        {
+          "name": "tip_amount",
+          "arrow_type": "double"
+        },
+        {
+          "name": "tolls_amount",
+          "arrow_type": "double"
+        },
+        {
+          "name": "improvement_surcharge",
+          "arrow_type": "double"
+        },
+        {
+          "name": "total_amount",
+          "arrow_type": "double"
+        },
+        {
+          "name": "congestion_surcharge",
+          "arrow_type": "double"
+        },
+        {
+          "name": "Airport_fee",
+          "arrow_type": "double"
+        }
+      ]
+    },
+    "largest_file": {
+      "file_name": "yellow_tripdata_2025-05.parquet",
+      "year_month": "2025-05",
+      "byte_size": 77837865,
+      "row_count": 4591845,
+      "column_count": 20,
+      "columns": [
+        {
+          "name": "VendorID",
+          "arrow_type": "int32"
+        },
+        {
+          "name": "tpep_pickup_datetime",
+          "arrow_type": "timestamp[us]"
+        },
+        {
+          "name": "tpep_dropoff_datetime",
+          "arrow_type": "timestamp[us]"
+        },
+        {
+          "name": "passenger_count",
+          "arrow_type": "int64"
+        },
+        {
+          "name": "trip_distance",
+          "arrow_type": "double"
+        },
+        {
+          "name": "RatecodeID",
+          "arrow_type": "int64"
+        },
+        {
+          "name": "store_and_fwd_flag",
+          "arrow_type": "large_string"
+        },
+        {
+          "name": "PULocationID",
+          "arrow_type": "int32"
+        },
+        {
+          "name": "DOLocationID",
+          "arrow_type": "int32"
+        },
+        {
+          "name": "payment_type",
+          "arrow_type": "int64"
+        },
+        {
+          "name": "fare_amount",
+          "arrow_type": "double"
+        },
+        {
+          "name": "extra",
+          "arrow_type": "double"
+        },
+        {
+          "name": "mta_tax",
+          "arrow_type": "double"
+        },
+        {
+          "name": "tip_amount",
+          "arrow_type": "double"
+        },
+        {
+          "name": "tolls_amount",
+          "arrow_type": "double"
+        },
+        {
+          "name": "improvement_surcharge",
+          "arrow_type": "double"
+        },
+        {
+          "name": "total_amount",
+          "arrow_type": "double"
+        },
+        {
+          "name": "congestion_surcharge",
+          "arrow_type": "double"
+        },
+        {
+          "name": "Airport_fee",
+          "arrow_type": "double"
+        },
+        {
+          "name": "cbd_congestion_fee",
+          "arrow_type": "double"
+        }
+      ]
+    },
+    "unique_schema_count": 2,
+    "unique_schemas": [
+      {
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ],
+        "file_count": 12,
+        "files": [
+          "yellow_tripdata_2024-01.parquet",
+          "yellow_tripdata_2024-02.parquet",
+          "yellow_tripdata_2024-03.parquet",
+          "yellow_tripdata_2024-04.parquet",
+          "yellow_tripdata_2024-05.parquet",
+          "yellow_tripdata_2024-06.parquet",
+          "yellow_tripdata_2024-07.parquet",
+          "yellow_tripdata_2024-08.parquet",
+          "yellow_tripdata_2024-09.parquet",
+          "yellow_tripdata_2024-10.parquet",
+          "yellow_tripdata_2024-11.parquet",
+          "yellow_tripdata_2024-12.parquet"
+        ]
+      },
+      {
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ],
+        "file_count": 12,
+        "files": [
+          "yellow_tripdata_2025-01.parquet",
+          "yellow_tripdata_2025-02.parquet",
+          "yellow_tripdata_2025-03.parquet",
+          "yellow_tripdata_2025-04.parquet",
+          "yellow_tripdata_2025-05.parquet",
+          "yellow_tripdata_2025-06.parquet",
+          "yellow_tripdata_2025-07.parquet",
+          "yellow_tripdata_2025-08.parquet",
+          "yellow_tripdata_2025-09.parquet",
+          "yellow_tripdata_2025-10.parquet",
+          "yellow_tripdata_2025-11.parquet",
+          "yellow_tripdata_2025-12.parquet"
+        ]
+      }
+    ],
+    "missing_columns_across_files": {
+      "cbd_congestion_fee": [
+        "yellow_tripdata_2024-01.parquet",
+        "yellow_tripdata_2024-02.parquet",
+        "yellow_tripdata_2024-03.parquet",
+        "yellow_tripdata_2024-04.parquet",
+        "yellow_tripdata_2024-05.parquet",
+        "yellow_tripdata_2024-06.parquet",
+        "yellow_tripdata_2024-07.parquet",
+        "yellow_tripdata_2024-08.parquet",
+        "yellow_tripdata_2024-09.parquet",
+        "yellow_tripdata_2024-10.parquet",
+        "yellow_tripdata_2024-11.parquet",
+        "yellow_tripdata_2024-12.parquet"
+      ]
+    },
+    "case_variant_collisions": {},
+    "type_drift_columns": {},
+    "files": [
+      {
+        "file_name": "yellow_tripdata_2024-01.parquet",
+        "year_month": "2024-01",
+        "byte_size": 49961641,
+        "row_count": 2964624,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-02.parquet",
+        "year_month": "2024-02",
+        "byte_size": 50349284,
+        "row_count": 3007526,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-03.parquet",
+        "year_month": "2024-03",
+        "byte_size": 60078280,
+        "row_count": 3582628,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-04.parquet",
+        "year_month": "2024-04",
+        "byte_size": 59133625,
+        "row_count": 3514289,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-05.parquet",
+        "year_month": "2024-05",
+        "byte_size": 62553128,
+        "row_count": 3723833,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-06.parquet",
+        "year_month": "2024-06",
+        "byte_size": 59859922,
+        "row_count": 3539193,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-07.parquet",
+        "year_month": "2024-07",
+        "byte_size": 52299432,
+        "row_count": 3076903,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-08.parquet",
+        "year_month": "2024-08",
+        "byte_size": 51067350,
+        "row_count": 2979183,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-09.parquet",
+        "year_month": "2024-09",
+        "byte_size": 61170186,
+        "row_count": 3633030,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-10.parquet",
+        "year_month": "2024-10",
+        "byte_size": 64346071,
+        "row_count": 3833771,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-11.parquet",
+        "year_month": "2024-11",
+        "byte_size": 60658709,
+        "row_count": 3646369,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2024-12.parquet",
+        "year_month": "2024-12",
+        "byte_size": 61524085,
+        "row_count": 3668371,
+        "column_count": 19,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-01.parquet",
+        "year_month": "2025-01",
+        "byte_size": 59158238,
+        "row_count": 3475226,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-02.parquet",
+        "year_month": "2025-02",
+        "byte_size": 60343086,
+        "row_count": 3577543,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-03.parquet",
+        "year_month": "2025-03",
+        "byte_size": 69964745,
+        "row_count": 4145257,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-04.parquet",
+        "year_month": "2025-04",
+        "byte_size": 67352824,
+        "row_count": 3970553,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-05.parquet",
+        "year_month": "2025-05",
+        "byte_size": 77837865,
+        "row_count": 4591845,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-06.parquet",
+        "year_month": "2025-06",
+        "byte_size": 73542954,
+        "row_count": 4322960,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-07.parquet",
+        "year_month": "2025-07",
+        "byte_size": 66943728,
+        "row_count": 3898963,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-08.parquet",
+        "year_month": "2025-08",
+        "byte_size": 62293743,
+        "row_count": 3574091,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-09.parquet",
+        "year_month": "2025-09",
+        "byte_size": 72432945,
+        "row_count": 4251015,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-10.parquet",
+        "year_month": "2025-10",
+        "byte_size": 75267589,
+        "row_count": 4428699,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-11.parquet",
+        "year_month": "2025-11",
+        "byte_size": 71134255,
+        "row_count": 4181444,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      },
+      {
+        "file_name": "yellow_tripdata_2025-12.parquet",
+        "year_month": "2025-12",
+        "byte_size": 73701327,
+        "row_count": 4305006,
+        "column_count": 20,
+        "columns": [
+          {
+            "name": "VendorID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "tpep_pickup_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "tpep_dropoff_datetime",
+            "arrow_type": "timestamp[us]"
+          },
+          {
+            "name": "passenger_count",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "trip_distance",
+            "arrow_type": "double"
+          },
+          {
+            "name": "RatecodeID",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "store_and_fwd_flag",
+            "arrow_type": "large_string"
+          },
+          {
+            "name": "PULocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "DOLocationID",
+            "arrow_type": "int32"
+          },
+          {
+            "name": "payment_type",
+            "arrow_type": "int64"
+          },
+          {
+            "name": "fare_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "extra",
+            "arrow_type": "double"
+          },
+          {
+            "name": "mta_tax",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tip_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "tolls_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "improvement_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "total_amount",
+            "arrow_type": "double"
+          },
+          {
+            "name": "congestion_surcharge",
+            "arrow_type": "double"
+          },
+          {
+            "name": "Airport_fee",
+            "arrow_type": "double"
+          },
+          {
+            "name": "cbd_congestion_fee",
+            "arrow_type": "double"
+          }
+        ]
+      }
+    ]
+  },
+  "column_profiles": {
+    "yellow_trip_2024": [
+      {
+        "column": "VendorID",
+        "data_type": "INTEGER",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 4,
+        "min_val": 1,
+        "max_val": 7,
+        "approx_quantiles": {
+          "p50": 2.0,
+          "p95": 2.0,
+          "p99": 2.0,
+          "p99_9": 2.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "2",
+            "count": 31451503,
+            "pct": 76.3947
+          },
+          {
+            "value": "1",
+            "count": 9715918,
+            "pct": 23.5997
+          },
+          {
+            "value": "6",
+            "count": 2069,
+            "pct": 0.005
+          }
+        ]
+      },
+      {
+        "column": "tpep_pickup_datetime",
+        "data_type": "TIMESTAMP",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 20049544,
+        "min_val": "2002-12-31T16:46:07",
+        "max_val": "2026-06-26T23:53:12",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "2024-04-02 18:15:00",
+            "count": 17,
+            "pct": 0.0
+          },
+          {
+            "value": "2024-06-14 19:33:00",
+            "count": 17,
+            "pct": 0.0
+          },
+          {
+            "value": "2024-11-06 12:00:00",
+            "count": 16,
+            "pct": 0.0
+          }
+        ]
+      },
+      {
+        "column": "tpep_dropoff_datetime",
+        "data_type": "TIMESTAMP",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 20030251,
+        "min_val": "2002-12-31T17:24:07",
+        "max_val": "2026-06-27T20:59:10",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "2024-04-20 00:00:00",
+            "count": 25,
+            "pct": 0.0001
+          },
+          {
+            "value": "2024-12-13 07:59:20",
+            "count": 24,
+            "pct": 0.0001
+          },
+          {
+            "value": "2024-12-13 07:59:19",
+            "count": 23,
+            "pct": 0.0001
+          }
+        ]
+      },
+      {
+        "column": "passenger_count",
+        "data_type": "BIGINT",
+        "total_rows": 41169720,
+        "null_count": 4091232,
+        "null_pct": 9.9375,
+        "distinct_count": 10,
+        "min_val": 0,
+        "max_val": 9,
+        "approx_quantiles": {
+          "p50": 1.0,
+          "p95": 3.0,
+          "p99": 4.99995,
+          "p99_9": 6.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "1",
+            "count": 28632703,
+            "pct": 69.548
+          },
+          {
+            "value": "2",
+            "count": 5410774,
+            "pct": 13.1426
+          },
+          {
+            "value": "3",
+            "count": 1282073,
+            "pct": 3.1141
+          }
+        ]
+      },
+      {
+        "column": "trip_distance",
+        "data_type": "DOUBLE",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 8808,
+        "min_val": 0.0,
+        "max_val": 398608.62,
+        "approx_quantiles": {
+          "p50": 1.754543,
+          "p95": 14.241932,
+          "p99": 20.082194,
+          "p99_9": 41.597046
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.0",
+            "count": 776305,
+            "pct": 1.8856
+          },
+          {
+            "value": "0.9",
+            "count": 519150,
+            "pct": 1.261
+          },
+          {
+            "value": "1.0",
+            "count": 517069,
+            "pct": 1.2559
+          }
+        ]
+      },
+      {
+        "column": "RatecodeID",
+        "data_type": "BIGINT",
+        "total_rows": 41169720,
+        "null_count": 4091232,
+        "null_pct": 9.9375,
+        "distinct_count": 7,
+        "min_val": 1,
+        "max_val": 99,
+        "approx_quantiles": {
+          "p50": 1.0,
+          "p95": 2.0,
+          "p99": 98.968695,
+          "p99_9": 99.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "1",
+            "count": 34651027,
+            "pct": 84.1663
+          },
+          {
+            "value": "2",
+            "count": 1406870,
+            "pct": 3.4172
+          },
+          {
+            "value": "99",
+            "count": 466974,
+            "pct": 1.1343
+          }
+        ]
+      },
+      {
+        "column": "store_and_fwd_flag",
+        "data_type": "VARCHAR",
+        "total_rows": 41169720,
+        "null_count": 4091232,
+        "null_pct": 9.9375,
+        "distinct_count": 2,
+        "min_val": "N",
+        "max_val": "Y",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "N",
+            "count": 36903316,
+            "pct": 89.637
+          },
+          {
+            "value": "Y",
+            "count": 175172,
+            "pct": 0.4255
+          }
+        ]
+      },
+      {
+        "column": "PULocationID",
+        "data_type": "INTEGER",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 263,
+        "min_val": 1,
+        "max_val": 265,
+        "approx_quantiles": {
+          "p50": 161.351754,
+          "p95": 249.279961,
+          "p99": 263.0,
+          "p99_9": 264.197711
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "132",
+            "count": 1989994,
+            "pct": 4.8336
+          },
+          {
+            "value": "237",
+            "count": 1915441,
+            "pct": 4.6525
+          },
+          {
+            "value": "161",
+            "count": 1914607,
+            "pct": 4.6505
+          }
+        ]
+      },
+      {
+        "column": "DOLocationID",
+        "data_type": "INTEGER",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 262,
+        "min_val": 1,
+        "max_val": 265,
+        "approx_quantiles": {
+          "p50": 162.068271,
+          "p95": 257.770313,
+          "p99": 263.315311,
+          "p99_9": 265.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "236",
+            "count": 1793164,
+            "pct": 4.3555
+          },
+          {
+            "value": "237",
+            "count": 1723802,
+            "pct": 4.1871
+          },
+          {
+            "value": "161",
+            "count": 1539905,
+            "pct": 3.7404
+          }
+        ]
+      },
+      {
+        "column": "payment_type",
+        "data_type": "BIGINT",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 6,
+        "min_val": 0,
+        "max_val": 5,
+        "approx_quantiles": {
+          "p50": 1.0,
+          "p95": 2.0,
+          "p99": 4.0,
+          "p99_9": 4.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "1",
+            "count": 30452159,
+            "pct": 73.9674
+          },
+          {
+            "value": "2",
+            "count": 5540088,
+            "pct": 13.4567
+          },
+          {
+            "value": "0",
+            "count": 4091232,
+            "pct": 9.9375
+          }
+        ]
+      },
+      {
+        "column": "fare_amount",
+        "data_type": "DOUBLE",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 18268,
+        "min_val": -2261.2,
+        "max_val": 335544.44,
+        "approx_quantiles": {
+          "p50": 13.742285,
+          "p95": 65.224527,
+          "p99": 80.381376,
+          "p99_9": 155.859628
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "8.6",
+            "count": 1664658,
+            "pct": 4.0434
+          },
+          {
+            "value": "9.3",
+            "count": 1646607,
+            "pct": 3.9996
+          },
+          {
+            "value": "10.0",
+            "count": 1628002,
+            "pct": 3.9544
+          }
+        ]
+      },
+      {
+        "column": "extra",
+        "data_type": "DOUBLE",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 151,
+        "min_val": -9.25,
+        "max_val": 65.99,
+        "approx_quantiles": {
+          "p50": 1.0,
+          "p95": 5.0,
+          "p99": 7.523992,
+          "p99_9": 10.886654
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.0",
+            "count": 18860810,
+            "pct": 45.8123
+          },
+          {
+            "value": "2.5",
+            "count": 8998882,
+            "pct": 21.858
+          },
+          {
+            "value": "1.0",
+            "count": 7246637,
+            "pct": 17.6019
+          }
+        ]
+      },
+      {
+        "column": "mta_tax",
+        "data_type": "DOUBLE",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 27,
+        "min_val": -0.5,
+        "max_val": 41.3,
+        "approx_quantiles": {
+          "p50": 0.5,
+          "p95": 0.5,
+          "p99": 0.5,
+          "p99_9": 0.5
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.5",
+            "count": 40085950,
+            "pct": 97.3676
+          },
+          {
+            "value": "-0.5",
+            "count": 583161,
+            "pct": 1.4165
+          },
+          {
+            "value": "0.0",
+            "count": 500213,
+            "pct": 1.215
+          }
+        ]
+      },
+      {
+        "column": "tip_amount",
+        "data_type": "DOUBLE",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 7970,
+        "min_val": -300.0,
+        "max_val": 999.99,
+        "approx_quantiles": {
+          "p50": 2.609406,
+          "p95": 11.703531,
+          "p99": 17.949331,
+          "p99_9": 31.908024
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.0",
+            "count": 11824107,
+            "pct": 28.7204
+          },
+          {
+            "value": "2.0",
+            "count": 1902080,
+            "pct": 4.6201
+          },
+          {
+            "value": "1.0",
+            "count": 1451302,
+            "pct": 3.5252
+          }
+        ]
+      },
+      {
+        "column": "tolls_amount",
+        "data_type": "DOUBLE",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 3951,
+        "min_val": -140.63,
+        "max_val": 1702.88,
+        "approx_quantiles": {
+          "p50": 0.0,
+          "p95": 6.94,
+          "p99": 6.944024,
+          "p99_9": 21.967267
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.0",
+            "count": 38034236,
+            "pct": 92.384
+          },
+          {
+            "value": "6.94",
+            "count": 2821587,
+            "pct": 6.8535
+          },
+          {
+            "value": "13.38",
+            "count": 43635,
+            "pct": 0.106
+          }
+        ]
+      },
+      {
+        "column": "improvement_surcharge",
+        "data_type": "DOUBLE",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 7,
+        "min_val": -1.0,
+        "max_val": 2.0,
+        "approx_quantiles": {
+          "p50": 1.0,
+          "p95": 1.0,
+          "p99": 1.0,
+          "p99_9": 1.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "1.0",
+            "count": 40250612,
+            "pct": 97.7675
+          },
+          {
+            "value": "-1.0",
+            "count": 606107,
+            "pct": 1.4722
+          },
+          {
+            "value": "0.0",
+            "count": 307455,
+            "pct": 0.7468
+          }
+        ]
+      },
+      {
+        "column": "total_amount",
+        "data_type": "DOUBLE",
+        "total_rows": 41169720,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 42932,
+        "min_val": -2265.45,
+        "max_val": 335550.94,
+        "approx_quantiles": {
+          "p50": 20.99404,
+          "p95": 82.19492,
+          "p99": 105.247624,
+          "p99_9": 190.999612
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "16.8",
+            "count": 531365,
+            "pct": 1.2907
+          },
+          {
+            "value": "12.6",
+            "count": 489082,
+            "pct": 1.188
+          },
+          {
+            "value": "21.0",
+            "count": 458862,
+            "pct": 1.1146
+          }
+        ]
+      },
+      {
+        "column": "congestion_surcharge",
+        "data_type": "DOUBLE",
+        "total_rows": 41169720,
+        "null_count": 4091232,
+        "null_pct": 9.9375,
+        "distinct_count": 8,
+        "min_val": -2.5,
+        "max_val": 2.52,
+        "approx_quantiles": {
+          "p50": 2.5,
+          "p95": 2.5,
+          "p99": 2.5,
+          "p99_9": 2.5
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "2.5",
+            "count": 33601544,
+            "pct": 81.6171
+          },
+          {
+            "value": "0.0",
+            "count": 2981167,
+            "pct": 7.2412
+          },
+          {
+            "value": "-2.5",
+            "count": 495742,
+            "pct": 1.2041
+          }
+        ]
+      },
+      {
+        "column": "Airport_fee",
+        "data_type": "DOUBLE",
+        "total_rows": 41169720,
+        "null_count": 4091232,
+        "null_pct": 9.9375,
+        "distinct_count": 4,
+        "min_val": -1.75,
+        "max_val": 1.75,
+        "approx_quantiles": {
+          "p50": 0.0,
+          "p95": 1.75,
+          "p99": 1.75,
+          "p99_9": 1.75
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.0",
+            "count": 33765255,
+            "pct": 82.0148
+          },
+          {
+            "value": "1.75",
+            "count": 3213953,
+            "pct": 7.8066
+          },
+          {
+            "value": "-1.75",
+            "count": 99253,
+            "pct": 0.2411
+          }
+        ]
+      }
+    ],
+    "yellow_trip_2025": [
+      {
+        "column": "VendorID",
+        "data_type": "INTEGER",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 4,
+        "min_val": 1,
+        "max_val": 7,
+        "approx_quantiles": {
+          "p50": 2.0,
+          "p95": 2.0,
+          "p99": 6.389064,
+          "p99_9": 7.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "2",
+            "count": 38575846,
+            "pct": 79.1744
+          },
+          {
+            "value": "1",
+            "count": 9586873,
+            "pct": 19.6764
+          },
+          {
+            "value": "7",
+            "count": 535901,
+            "pct": 1.0999
+          }
+        ]
+      },
+      {
+        "column": "tpep_pickup_datetime",
+        "data_type": "TIMESTAMP",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 21631750,
+        "min_val": "2007-12-05T18:45:00",
+        "max_val": "2025-12-31T23:59:59",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "2025-12-15 17:38:00",
+            "count": 48,
+            "pct": 0.0001
+          },
+          {
+            "value": "2025-03-20 21:59:00",
+            "count": 20,
+            "pct": 0.0
+          },
+          {
+            "value": "2025-03-01 19:24:00",
+            "count": 19,
+            "pct": 0.0
+          }
+        ]
+      },
+      {
+        "column": "tpep_dropoff_datetime",
+        "data_type": "TIMESTAMP",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 21616596,
+        "min_val": "2007-12-05T19:02:00",
+        "max_val": "2026-01-05T13:00:34",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "2025-12-15 17:38:00",
+            "count": 50,
+            "pct": 0.0001
+          },
+          {
+            "value": "2025-01-19 00:00:00",
+            "count": 21,
+            "pct": 0.0
+          },
+          {
+            "value": "2025-02-14 20:25:00",
+            "count": 21,
+            "pct": 0.0
+          }
+        ]
+      },
+      {
+        "column": "passenger_count",
+        "data_type": "BIGINT",
+        "total_rows": 48722602,
+        "null_count": 11611894,
+        "null_pct": 23.8327,
+        "distinct_count": 10,
+        "min_val": 0,
+        "max_val": 9,
+        "approx_quantiles": {
+          "p50": 1.0,
+          "p95": 2.999995,
+          "p99": 4.0,
+          "p99_9": 5.999891
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "1",
+            "count": 29413400,
+            "pct": 60.3691
+          },
+          {
+            "value": "2",
+            "count": 5126625,
+            "pct": 10.5221
+          },
+          {
+            "value": "3",
+            "count": 1207185,
+            "pct": 2.4777
+          }
+        ]
+      },
+      {
+        "column": "trip_distance",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 10273,
+        "min_val": 0.0,
+        "max_val": 397994.37,
+        "approx_quantiles": {
+          "p50": 1.847565,
+          "p95": 12.856912,
+          "p99": 19.598765,
+          "p99_9": 37.555223
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.0",
+            "count": 1402958,
+            "pct": 2.8795
+          },
+          {
+            "value": "0.9",
+            "count": 504616,
+            "pct": 1.0357
+          },
+          {
+            "value": "1.0",
+            "count": 501067,
+            "pct": 1.0284
+          }
+        ]
+      },
+      {
+        "column": "RatecodeID",
+        "data_type": "BIGINT",
+        "total_rows": 48722602,
+        "null_count": 11611894,
+        "null_pct": 23.8327,
+        "distinct_count": 7,
+        "min_val": 1,
+        "max_val": 99,
+        "approx_quantiles": {
+          "p50": 1.0,
+          "p95": 2.0,
+          "p99": 99.0,
+          "p99_9": 99.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "1",
+            "count": 34292985,
+            "pct": 70.3841
+          },
+          {
+            "value": "2",
+            "count": 1297934,
+            "pct": 2.6639
+          },
+          {
+            "value": "99",
+            "count": 804397,
+            "pct": 1.651
+          }
+        ]
+      },
+      {
+        "column": "store_and_fwd_flag",
+        "data_type": "VARCHAR",
+        "total_rows": 48722602,
+        "null_count": 11611894,
+        "null_pct": 23.8327,
+        "distinct_count": 2,
+        "min_val": "N",
+        "max_val": "Y",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "N",
+            "count": 36999493,
+            "pct": 75.9391
+          },
+          {
+            "value": "Y",
+            "count": 111215,
+            "pct": 0.2283
+          }
+        ]
+      },
+      {
+        "column": "PULocationID",
+        "data_type": "INTEGER",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 262,
+        "min_val": 1,
+        "max_val": 265,
+        "approx_quantiles": {
+          "p50": 161.0,
+          "p95": 249.239331,
+          "p99": 263.0,
+          "p99_9": 263.991803
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "237",
+            "count": 2125560,
+            "pct": 4.3626
+          },
+          {
+            "value": "161",
+            "count": 2089754,
+            "pct": 4.2891
+          },
+          {
+            "value": "132",
+            "count": 2062456,
+            "pct": 4.2331
+          }
+        ]
+      },
+      {
+        "column": "DOLocationID",
+        "data_type": "INTEGER",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 263,
+        "min_val": 1,
+        "max_val": 265,
+        "approx_quantiles": {
+          "p50": 161.749016,
+          "p95": 254.692655,
+          "p99": 263.0,
+          "p99_9": 265.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "236",
+            "count": 1939216,
+            "pct": 3.9801
+          },
+          {
+            "value": "237",
+            "count": 1927522,
+            "pct": 3.9561
+          },
+          {
+            "value": "161",
+            "count": 1726993,
+            "pct": 3.5445
+          }
+        ]
+      },
+      {
+        "column": "payment_type",
+        "data_type": "BIGINT",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 6,
+        "min_val": 0,
+        "max_val": 5,
+        "approx_quantiles": {
+          "p50": 1.0,
+          "p95": 2.0,
+          "p99": 4.0,
+          "p99_9": 4.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "1",
+            "count": 31054000,
+            "pct": 63.7363
+          },
+          {
+            "value": "0",
+            "count": 11611894,
+            "pct": 23.8327
+          },
+          {
+            "value": "2",
+            "count": 4654345,
+            "pct": 9.5527
+          }
+        ]
+      },
+      {
+        "column": "fare_amount",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 21921,
+        "min_val": -1807.6,
+        "max_val": 863372.12,
+        "approx_quantiles": {
+          "p50": 13.788393,
+          "p95": 58.093661,
+          "p99": 78.824818,
+          "p99_9": 160.046804
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "8.6",
+            "count": 1673354,
+            "pct": 3.4345
+          },
+          {
+            "value": "9.3",
+            "count": 1655734,
+            "pct": 3.3983
+          },
+          {
+            "value": "7.9",
+            "count": 1644114,
+            "pct": 3.3744
+          }
+        ]
+      },
+      {
+        "column": "extra",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 165,
+        "min_val": -17.39,
+        "max_val": 133.6,
+        "approx_quantiles": {
+          "p50": 0.0,
+          "p95": 5.0,
+          "p99": 7.125109,
+          "p99_9": 10.759501
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.0",
+            "count": 27344200,
+            "pct": 56.1222
+          },
+          {
+            "value": "1.0",
+            "count": 7180144,
+            "pct": 14.7368
+          },
+          {
+            "value": "2.5",
+            "count": 6001393,
+            "pct": 12.3175
+          }
+        ]
+      },
+      {
+        "column": "mta_tax",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 79,
+        "min_val": -21.74,
+        "max_val": 5243.38,
+        "approx_quantiles": {
+          "p50": 0.5,
+          "p95": 0.5,
+          "p99": 0.5,
+          "p99_9": 0.5
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.5",
+            "count": 47294436,
+            "pct": 97.0688
+          },
+          {
+            "value": "-0.5",
+            "count": 762328,
+            "pct": 1.5646
+          },
+          {
+            "value": "0.0",
+            "count": 664078,
+            "pct": 1.363
+          }
+        ]
+      },
+      {
+        "column": "tip_amount",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 8178,
+        "min_val": -333.33,
+        "max_val": 960.94,
+        "approx_quantiles": {
+          "p50": 2.056805,
+          "p95": 10.443262,
+          "p99": 17.410285,
+          "p99_9": 31.8671
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.0",
+            "count": 19142481,
+            "pct": 39.2887
+          },
+          {
+            "value": "2.0",
+            "count": 1966534,
+            "pct": 4.0362
+          },
+          {
+            "value": "1.0",
+            "count": 1463205,
+            "pct": 3.0031
+          }
+        ]
+      },
+      {
+        "column": "tolls_amount",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 4434,
+        "min_val": -148.17,
+        "max_val": 916.87,
+        "approx_quantiles": {
+          "p50": 0.0,
+          "p95": 6.94,
+          "p99": 6.940495,
+          "p99_9": 21.190592
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.0",
+            "count": 45362920,
+            "pct": 93.1045
+          },
+          {
+            "value": "6.94",
+            "count": 2989420,
+            "pct": 6.1356
+          },
+          {
+            "value": "-6.94",
+            "count": 59353,
+            "pct": 0.1218
+          }
+        ]
+      },
+      {
+        "column": "improvement_surcharge",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 6,
+        "min_val": -1.0,
+        "max_val": 2.5,
+        "approx_quantiles": {
+          "p50": 1.0,
+          "p95": 1.0,
+          "p99": 1.0,
+          "p99_9": 1.0
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "1.0",
+            "count": 47098746,
+            "pct": 96.6671
+          },
+          {
+            "value": "-1.0",
+            "count": 804443,
+            "pct": 1.6511
+          },
+          {
+            "value": "0.0",
+            "count": 795791,
+            "pct": 1.6333
+          }
+        ]
+      },
+      {
+        "column": "total_amount",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 45344,
+        "min_val": -1832.85,
+        "max_val": 863380.37,
+        "approx_quantiles": {
+          "p50": 21.318345,
+          "p95": 77.353887,
+          "p99": 104.736719,
+          "p99_9": 191.118065
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "17.7",
+            "count": 294232,
+            "pct": 0.6039
+          },
+          {
+            "value": "21.9",
+            "count": 250433,
+            "pct": 0.514
+          },
+          {
+            "value": "19.38",
+            "count": 232648,
+            "pct": 0.4775
+          }
+        ]
+      },
+      {
+        "column": "congestion_surcharge",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 11611894,
+        "null_pct": 23.8327,
+        "distinct_count": 6,
+        "min_val": -2.5,
+        "max_val": 2.5,
+        "approx_quantiles": {
+          "p50": 2.5,
+          "p95": 2.5,
+          "p99": 2.5,
+          "p99_9": 2.5
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "2.5",
+            "count": 33043277,
+            "pct": 67.8192
+          },
+          {
+            "value": "0.0",
+            "count": 3431493,
+            "pct": 7.0429
+          },
+          {
+            "value": "-2.5",
+            "count": 635915,
+            "pct": 1.3052
+          }
+        ]
+      },
+      {
+        "column": "Airport_fee",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 11611894,
+        "null_pct": 23.8327,
+        "distinct_count": 8,
+        "min_val": -1.75,
+        "max_val": 6.75,
+        "approx_quantiles": {
+          "p50": 0.0,
+          "p95": 1.75,
+          "p99": 1.75,
+          "p99_9": 2.098414
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.0",
+            "count": 33748678,
+            "pct": 69.267
+          },
+          {
+            "value": "1.75",
+            "count": 3176126,
+            "pct": 6.5188
+          },
+          {
+            "value": "-1.75",
+            "count": 166785,
+            "pct": 0.3423
+          }
+        ]
+      },
+      {
+        "column": "cbd_congestion_fee",
+        "data_type": "DOUBLE",
+        "total_rows": 48722602,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 7,
+        "min_val": -0.75,
+        "max_val": 1.75,
+        "approx_quantiles": {
+          "p50": 0.75,
+          "p95": 0.75,
+          "p99": 0.75,
+          "p99_9": 0.75
+        },
+        "quantiles_method": "duckdb approx_quantile (T-Digest)",
+        "top_3_values": [
+          {
+            "value": "0.75",
+            "count": 34904938,
+            "pct": 71.6401
+          },
+          {
+            "value": "0.0",
+            "count": 13307801,
+            "pct": 27.3134
+          },
+          {
+            "value": "-0.75",
+            "count": 509663,
+            "pct": 1.0461
+          }
+        ]
+      }
+    ],
+    "taxi_zone_lookup": [
+      {
+        "column": "LocationID",
+        "data_type": "object",
+        "total_rows": 265,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 265,
+        "min_val": "1",
+        "max_val": "99",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "1",
+            "count": 1,
+            "pct": 0.3774
+          },
+          {
+            "value": "10",
+            "count": 1,
+            "pct": 0.3774
+          },
+          {
+            "value": "100",
+            "count": 1,
+            "pct": 0.3774
+          }
+        ]
+      },
+      {
+        "column": "Borough",
+        "data_type": "object",
+        "total_rows": 265,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 8,
+        "min_val": "Bronx",
+        "max_val": "Unknown",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "Manhattan",
+            "count": 69,
+            "pct": 26.0377
+          },
+          {
+            "value": "Queens",
+            "count": 69,
+            "pct": 26.0377
+          },
+          {
+            "value": "Brooklyn",
+            "count": 61,
+            "pct": 23.0189
+          }
+        ]
+      },
+      {
+        "column": "Zone",
+        "data_type": "object",
+        "total_rows": 265,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 262,
+        "min_val": "Allerton/Pelham Gardens",
+        "max_val": "Yorkville West",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "Governor's Island/Ellis Island/Liberty Island",
+            "count": 3,
+            "pct": 1.1321
+          },
+          {
+            "value": "Corona",
+            "count": 2,
+            "pct": 0.7547
+          },
+          {
+            "value": "Allerton/Pelham Gardens",
+            "count": 1,
+            "pct": 0.3774
+          }
+        ]
+      },
+      {
+        "column": "service_zone",
+        "data_type": "object",
+        "total_rows": 265,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 5,
+        "min_val": "Airports",
+        "max_val": "Yellow Zone",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "Boro Zone",
+            "count": 205,
+            "pct": 77.3585
+          },
+          {
+            "value": "Yellow Zone",
+            "count": 55,
+            "pct": 20.7547
+          },
+          {
+            "value": "Airports",
+            "count": 2,
+            "pct": 0.7547
+          }
+        ]
+      }
+    ],
+    "taxi_zones_boundary": [
+      {
+        "column": "OBJECTID",
+        "data_type": "int32",
+        "total_rows": 263,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 263,
+        "min_val": 1,
+        "max_val": 263,
+        "approx_quantiles": {
+          "p50": 132.0,
+          "p95": 249.9,
+          "p99": 260.38,
+          "p99_9": 262.738
+        },
+        "quantiles_method": "pandas exact quantile (small ref table)",
+        "top_3_values": [
+          {
+            "value": "1",
+            "count": 1,
+            "pct": 0.3802
+          },
+          {
+            "value": "10",
+            "count": 1,
+            "pct": 0.3802
+          },
+          {
+            "value": "100",
+            "count": 1,
+            "pct": 0.3802
+          }
+        ]
+      },
+      {
+        "column": "Shape_Leng",
+        "data_type": "float64",
+        "total_rows": 263,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 263,
+        "min_val": 0.014306,
+        "max_val": 0.43347,
+        "approx_quantiles": {
+          "p50": 0.084341,
+          "p95": 0.189462,
+          "p99": 0.251307,
+          "p99_9": 0.396026
+        },
+        "quantiles_method": "pandas exact quantile (small ref table)",
+        "top_3_values": [
+          {
+            "value": "0.0143055167343",
+            "count": 1,
+            "pct": 0.3802
+          },
+          {
+            "value": "0.0192705048557",
+            "count": 1,
+            "pct": 0.3802
+          },
+          {
+            "value": "0.0212208330928",
+            "count": 1,
+            "pct": 0.3802
+          }
+        ]
+      },
+      {
+        "column": "Shape_Area",
+        "data_type": "float64",
+        "total_rows": 263,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 263,
+        "min_val": 6e-06,
+        "max_val": 0.004866,
+        "approx_quantiles": {
+          "p50": 0.000268,
+          "p95": 0.001158,
+          "p99": 0.002052,
+          "p99_9": 0.004167
+        },
+        "quantiles_method": "pandas exact quantile (small ref table)",
+        "top_3_values": [
+          {
+            "value": "0.000101427594033",
+            "count": 1,
+            "pct": 0.3802
+          },
+          {
+            "value": "0.000102864345211",
+            "count": 1,
+            "pct": 0.3802
+          },
+          {
+            "value": "0.000104638923425",
+            "count": 1,
+            "pct": 0.3802
+          }
+        ]
+      },
+      {
+        "column": "zone",
+        "data_type": "object",
+        "total_rows": 263,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 260,
+        "min_val": "Allerton/Pelham Gardens",
+        "max_val": "Yorkville West",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "Governor's Island/Ellis Island/Liberty Island",
+            "count": 3,
+            "pct": 1.1407
+          },
+          {
+            "value": "Corona",
+            "count": 2,
+            "pct": 0.7605
+          },
+          {
+            "value": "Allerton/Pelham Gardens",
+            "count": 1,
+            "pct": 0.3802
+          }
+        ]
+      },
+      {
+        "column": "LocationID",
+        "data_type": "int32",
+        "total_rows": 263,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 263,
+        "min_val": 1,
+        "max_val": 263,
+        "approx_quantiles": {
+          "p50": 132.0,
+          "p95": 249.9,
+          "p99": 260.38,
+          "p99_9": 262.738
+        },
+        "quantiles_method": "pandas exact quantile (small ref table)",
+        "top_3_values": [
+          {
+            "value": "1",
+            "count": 1,
+            "pct": 0.3802
+          },
+          {
+            "value": "10",
+            "count": 1,
+            "pct": 0.3802
+          },
+          {
+            "value": "100",
+            "count": 1,
+            "pct": 0.3802
+          }
+        ]
+      },
+      {
+        "column": "borough",
+        "data_type": "object",
+        "total_rows": 263,
+        "null_count": 0,
+        "null_pct": 0.0,
+        "distinct_count": 6,
+        "min_val": "Bronx",
+        "max_val": "Staten Island",
+        "approx_quantiles": null,
+        "quantiles_method": null,
+        "top_3_values": [
+          {
+            "value": "Manhattan",
+            "count": 69,
+            "pct": 26.2357
+          },
+          {
+            "value": "Queens",
+            "count": 69,
+            "pct": 26.2357
+          },
+          {
+            "value": "Brooklyn",
+            "count": 61,
+            "pct": 23.1939
+          }
+        ]
+      }
+    ]
+  },
+  "spatial_and_lookup": {
+    "lookup_row_count": 265,
+    "duplicate_zone_names": [
+      {
+        "zone_name": "Corona",
+        "count": 2,
+        "location_ids": [
+          56,
+          57
+        ]
+      },
+      {
+        "zone_name": "Governor's Island/Ellis Island/Liberty Island",
+        "count": 3,
+        "location_ids": [
+          103,
+          104,
+          105
+        ]
+      }
+    ],
+    "literal_na_count": 2,
+    "literal_na_location_ids": [
+      264,
+      265
+    ],
+    "literal_unknown_count": 1,
+    "literal_unknown_location_ids": [
+      264
+    ],
+    "orphan_pu_rows": 0,
+    "orphan_pu_distinct_ids": 0,
+    "orphan_do_rows": 0,
+    "orphan_do_distinct_ids": 0,
+    "null_pu_rows": 0,
+    "null_do_rows": 0,
+    "polygon_count": 263,
+    "unique_shape_location_ids": 263,
+    "duplicate_shape_location_ids": [],
+    "source_crs": "EPSG:2263",
+    "invalid_geometry_count_source_crs": 0,
+    "empty_or_null_geometry_count": 0,
+    "missing_geometry_location_ids": [
+      264,
+      265
+    ],
+    "unmapped_zone_pickup_rows": 249244,
+    "unmapped_zone_dropoff_rows_raw": 694524,
+    "unmapped_zone_dropoff_eligible_rows": 675745
+  },
+  "dq_and_coverage": {
+    "core_counts": {
+      "total_rows": 89892322,
+      "out_of_window_raw": 59,
+      "pickup_null": 0,
+      "dropoff_null": 0,
+      "invalid_in_window": 6271001,
+      "valid_trips": 83621262,
+      "revenue_eligible_trips": 84885879,
+      "fare_negative": 3579644,
+      "fare_zero": 38874,
+      "fare_over_1000": 91,
+      "fare_null": 0,
+      "total_negative": 1583065,
+      "total_zero": 11863,
+      "total_over_1000": 128,
+      "total_null": 0,
+      "negative_total_sum": -41828407.560004,
+      "core_error_union": 5468851,
+      "dist_zero": 2179263,
+      "dist_negative": 0,
+      "dist_null": 0,
+      "dist_nonpos_total_pos": 2049664,
+      "dist_nonpos_rev_eligible": 1705185,
+      "dist_nonpos_rev_sum": 58582366.250001,
+      "dist_over_100": 4483,
+      "avg_dist_raw": 5.987922,
+      "avg_dist_valid": 3.468411,
+      "dropoff_before_pickup": 3810,
+      "dropoff_eq_pickup": 556004,
+      "dur_under_60s": 1033050,
+      "dur_over_24h": 582,
+      "speed_over_80": 8745,
+      "speed_over_80_still_dropoff_eligible": 8744,
+      "speed_over_80_expected_dropoff_eligible": 8744,
+      "pax_zero": 661416,
+      "pax_null": 15703126,
+      "pax_negative": 0,
+      "pax_over_6": 430,
+      "pax_1_to_6": 73527350,
+      "pax_eligible_valid": 70460519,
+      "pax_1_to_6_in_window": 73527291,
+      "flex_fare_rows": 15703126,
+      "flex_5col_comissing": 15703126,
+      "ratecode_99_rows": 1271371,
+      "payment_5_rows": 7,
+      "payment_null_rows": 0,
+      "pu_264_rows": 203073,
+      "do_264_rows": 291548,
+      "tip_cc_unbounded_rows": 60407278,
+      "tip_ratio_over_2": 16466,
+      "tip_pct_weighted_capped": 21.981598,
+      "tip_pct_trip_mean_capped": 24.862274,
+      "tip_pct_weighted_unbounded": 22.028646,
+      "tip_pct_trip_mean_unbounded": 24.960555,
+      "ratecode6_tip_eligible": 3,
+      "ratecode6_tip_pct_weighted": 64.72
+    },
+    "dq01_exact_20col_duplicates": {
+      "within_file_excess_rows": 5,
+      "within_file_duplicate_groups": 5,
+      "within_file_excess_out_of_window_overlap_dq03": 0,
+      "global_excess_rows": 5,
+      "global_duplicate_groups": 5,
+      "cross_file_only_excess_rows": 0,
+      "global_excess_out_of_window_overlap_dq03": 0,
+      "out_of_window_after_within_file_dq01": 59,
+      "expected_fact_rows_after_dq01_then_dq03": 89892258
+    },
+    "dq02_near_7col_duplicates": {
+      "within_file_groups": 11,
+      "within_file_total_rows": 22
+    },
+    "dq06_payment_type_distribution": [
+      {
+        "payment_type": 1,
+        "count": 61506159
+      },
+      {
+        "payment_type": 0,
+        "count": 15703126
+      },
+      {
+        "payment_type": 2,
+        "count": 10194433
+      },
+      {
+        "payment_type": 4,
+        "count": 1888707
+      },
+      {
+        "payment_type": 3,
+        "count": 599890
+      },
+      {
+        "payment_type": 5,
+        "count": 7
+      }
+    ],
+    "dq09_residual": {
+      "known_inconsistent_rows": 28848620,
+      "strict_inconsistent_rows": 15497906,
+      "strict_null_rows": 15703126,
+      "flex_known_inconsistent_rows": 13350714,
+      "flex_diff_2_50_rows": 11268276,
+      "flex_diff_2_50_share_pct": 84.4,
+      "by_vendor_and_flex": [
+        {
+          "vendor_id": 2,
+          "is_flex_fare": false,
+          "total_rows": 56794440,
+          "known_inconsistent_rows": 137069,
+          "known_inconsistent_pct": 0.24,
+          "strict_inconsistent_rows": 137069,
+          "strict_null_rows": 0,
+          "median_residual_known": 2.5
+        },
+        {
+          "vendor_id": 1,
+          "is_flex_fare": false,
+          "total_rows": 16858625,
+          "known_inconsistent_rows": 15113175,
+          "known_inconsistent_pct": 89.65,
+          "strict_inconsistent_rows": 15113175,
+          "strict_null_rows": 0,
+          "median_residual_known": -2.5
+        },
+        {
+          "vendor_id": 2,
+          "is_flex_fare": true,
+          "total_rows": 13232909,
+          "known_inconsistent_rows": 11241820,
+          "known_inconsistent_pct": 84.95,
+          "strict_inconsistent_rows": 0,
+          "strict_null_rows": 13232909,
+          "median_residual_known": 2.5
+        },
+        {
+          "vendor_id": 1,
+          "is_flex_fare": true,
+          "total_rows": 2444166,
+          "known_inconsistent_rows": 2084091,
+          "known_inconsistent_pct": 85.27,
+          "strict_inconsistent_rows": 0,
+          "strict_null_rows": 2444166,
+          "median_residual_known": 2.5
+        },
+        {
+          "vendor_id": 7,
+          "is_flex_fare": false,
+          "total_rows": 536131,
+          "known_inconsistent_rows": 247662,
+          "known_inconsistent_pct": 46.19,
+          "strict_inconsistent_rows": 247662,
+          "strict_null_rows": 0,
+          "median_residual_known": 1.0
+        },
+        {
+          "vendor_id": 6,
+          "is_flex_fare": true,
+          "total_rows": 26051,
+          "known_inconsistent_rows": 24803,
+          "known_inconsistent_pct": 95.21,
+          "strict_inconsistent_rows": 0,
+          "strict_null_rows": 26051,
+          "median_residual_known": 24.808321
+        }
+      ]
+    },
+    "dq10_vendor_duration_breakdown": [
+      {
+        "vendor_id": 2,
+        "total_rows": 70027349,
+        "duration_zero_rows": 2023,
+        "duration_neg_rows": 1871,
+        "valid_trips": 64779266
+      },
+      {
+        "vendor_id": 1,
+        "total_rows": 19302791,
+        "duration_zero_rows": 17798,
+        "duration_neg_rows": 762,
+        "valid_trips": 18818870
+      },
+      {
+        "vendor_id": 7,
+        "total_rows": 536131,
+        "duration_zero_rows": 536131,
+        "duration_neg_rows": 0,
+        "valid_trips": 0
+      },
+      {
+        "vendor_id": 6,
+        "total_rows": 26051,
+        "duration_zero_rows": 52,
+        "duration_neg_rows": 1177,
+        "valid_trips": 23126
+      }
+    ],
+    "dq15_cbd_congestion_fee": {
+      "non_null_2024_rows": 21,
+      "non_null_2025_rows": 48722573,
+      "first_non_null_pickup_ts": "2007-12-05T18:45:00",
+      "first_positive_pickup_ts": "2007-12-05T18:45:00",
+      "pre_cbd_2025_01_01_to_04_rows": 364074,
+      "pre_cbd_2025_01_01_to_04_positive_rows": 401
+    },
+    "dq16_coverage_by_year": [
+      {
+        "year": 2024,
+        "recorded_trips": 41169685,
+        "valid_trips": 39585744,
+        "invalid_rate_pct": 3.85,
+        "revenue_eligible_trips": 39807089,
+        "revenue_coverage_pct": 96.69,
+        "passenger_eligible_trips": 35511694,
+        "passenger_coverage_pct": 89.71,
+        "flex_fare_trips": 4091232,
+        "flex_fare_share_pct": 9.94
+      },
+      {
+        "year": 2025,
+        "recorded_trips": 48722578,
+        "valid_trips": 44035518,
+        "invalid_rate_pct": 9.62,
+        "revenue_eligible_trips": 45078790,
+        "revenue_coverage_pct": 92.52,
+        "passenger_eligible_trips": 34948825,
+        "passenger_coverage_pct": 79.37,
+        "flex_fare_trips": 11611894,
+        "flex_fare_share_pct": 23.83
+      }
+    ],
+    "dq16_coverage_by_year_borough": [
+      {
+        "year": 2024,
+        "borough": "Manhattan",
+        "recorded_trips": 36402040,
+        "valid_trips": 35188265,
+        "revenue_coverage_pct": 97.01,
+        "passenger_coverage_pct": 89.76,
+        "flex_fare_share_pct": 9.93
+      },
+      {
+        "year": 2024,
+        "borough": "Queens",
+        "recorded_trips": 3887099,
+        "valid_trips": 3611869,
+        "revenue_coverage_pct": 93.7,
+        "passenger_coverage_pct": 95.5,
+        "flex_fare_share_pct": 3.9
+      },
+      {
+        "year": 2024,
+        "borough": "Brooklyn",
+        "recorded_trips": 600018,
+        "valid_trips": 551908,
+        "revenue_coverage_pct": 97.13,
+        "passenger_coverage_pct": 53.75,
+        "flex_fare_share_pct": 45.02
+      },
+      {
+        "year": 2024,
+        "borough": "Bronx",
+        "recorded_trips": 126556,
+        "valid_trips": 113333,
+        "revenue_coverage_pct": 97.39,
+        "passenger_coverage_pct": 59.16,
+        "flex_fare_share_pct": 38.45
+      },
+      {
+        "year": 2024,
+        "borough": "Unknown",
+        "recorded_trips": 122200,
+        "valid_trips": 112428,
+        "revenue_coverage_pct": 96.5,
+        "passenger_coverage_pct": 94.3,
+        "flex_fare_share_pct": 1.94
+      },
+      {
+        "year": 2024,
+        "borough": "N/A",
+        "recorded_trips": 24001,
+        "valid_trips": 6191,
+        "revenue_coverage_pct": 86.2,
+        "passenger_coverage_pct": 82.47,
+        "flex_fare_share_pct": 6.38
+      },
+      {
+        "year": 2024,
+        "borough": "EWR",
+        "recorded_trips": 5940,
+        "valid_trips": 345,
+        "revenue_coverage_pct": 93.54,
+        "passenger_coverage_pct": 97.68,
+        "flex_fare_share_pct": 0.35
+      },
+      {
+        "year": 2024,
+        "borough": "Staten Island",
+        "recorded_trips": 1831,
+        "valid_trips": 1405,
+        "revenue_coverage_pct": 90.28,
+        "passenger_coverage_pct": 43.84,
+        "flex_fare_share_pct": 46.86
+      },
+      {
+        "year": 2025,
+        "borough": "Manhattan",
+        "recorded_trips": 41820192,
+        "valid_trips": 38023796,
+        "revenue_coverage_pct": 93.05,
+        "passenger_coverage_pct": 81.12,
+        "flex_fare_share_pct": 22.17
+      },
+      {
+        "year": 2025,
+        "borough": "Queens",
+        "recorded_trips": 4643349,
+        "valid_trips": 4120362,
+        "revenue_coverage_pct": 89.59,
+        "passenger_coverage_pct": 83.95,
+        "flex_fare_share_pct": 17.17
+      },
+      {
+        "year": 2025,
+        "borough": "Brooklyn",
+        "recorded_trips": 1767304,
+        "valid_trips": 1468559,
+        "revenue_coverage_pct": 87.43,
+        "passenger_coverage_pct": 29.64,
+        "flex_fare_share_pct": 73.53
+      },
+      {
+        "year": 2025,
+        "borough": "Bronx",
+        "recorded_trips": 377903,
+        "valid_trips": 338828,
+        "revenue_coverage_pct": 93.49,
+        "passenger_coverage_pct": 38.83,
+        "flex_fare_share_pct": 63.18
+      },
+      {
+        "year": 2025,
+        "borough": "Unknown",
+        "recorded_trips": 80873,
+        "valid_trips": 74229,
+        "revenue_coverage_pct": 95.22,
+        "passenger_coverage_pct": 95.63,
+        "flex_fare_share_pct": 3.17
+      },
+      {
+        "year": 2025,
+        "borough": "N/A",
+        "recorded_trips": 22170,
+        "valid_trips": 5709,
+        "revenue_coverage_pct": 86.23,
+        "passenger_coverage_pct": 92.96,
+        "flex_fare_share_pct": 2.16
+      },
+      {
+        "year": 2025,
+        "borough": "EWR",
+        "recorded_trips": 6056,
+        "valid_trips": 410,
+        "revenue_coverage_pct": 94.2,
+        "passenger_coverage_pct": 99.27,
+        "flex_fare_share_pct": 0.3
+      },
+      {
+        "year": 2025,
+        "borough": "Staten Island",
+        "recorded_trips": 4731,
+        "valid_trips": 3625,
+        "revenue_coverage_pct": 82.52,
+        "passenger_coverage_pct": 21.6,
+        "flex_fare_share_pct": 75.61
+      }
+    ],
+    "threshold_validation": [
+      {
+        "metric": "trip_duration_sec",
+        "baseline_hypothesis": "60..86400 sec",
+        "min_val": -3088339.0,
+        "p50_approx": 795.514507,
+        "p95_approx": 2626.752909,
+        "p99_approx": 4274.437047,
+        "p99_9_approx": 11024.567714,
+        "max_val": 892846.0,
+        "outside_row_count": 1593446,
+        "outside_pct": 1.7726
+      },
+      {
+        "metric": "trip_distance",
+        "baseline_hypothesis": "(0, 100] mi",
+        "min_val": 0.0,
+        "p50_approx": 1.803395,
+        "p95_approx": 13.409404,
+        "p99_approx": 19.812453,
+        "p99_9_approx": 37.067897,
+        "max_val": 398608.62,
+        "outside_row_count": 2183746,
+        "outside_pct": 2.4293
+      },
+      {
+        "metric": "avg_speed_mph",
+        "baseline_hypothesis": "(0, 80] mph",
+        "min_val": 9.7e-05,
+        "p50_approx": 9.389859,
+        "p95_approx": 24.245842,
+        "p99_approx": 34.47386,
+        "p99_9_approx": 53.121325,
+        "max_val": 5379164.6,
+        "outside_row_count": 8745,
+        "outside_pct": 0.0097
+      },
+      {
+        "metric": "fare_amount",
+        "baseline_hypothesis": "[0, 1000] USD",
+        "min_val": -2261.2,
+        "p50_approx": 13.766904,
+        "p95_approx": 61.254293,
+        "p99_approx": 79.640867,
+        "p99_9_approx": 154.490058,
+        "max_val": 863372.12,
+        "outside_row_count": 3579735,
+        "outside_pct": 3.9822
+      },
+      {
+        "metric": "total_amount",
+        "baseline_hypothesis": "(0, 1000] USD",
+        "min_val": -2265.45,
+        "p50_approx": 21.153535,
+        "p95_approx": 79.930905,
+        "p99_approx": 104.953005,
+        "p99_9_approx": 185.966742,
+        "max_val": 863380.37,
+        "outside_row_count": 1595056,
+        "outside_pct": 1.7744
+      },
+      {
+        "metric": "tip_fare_ratio_cc",
+        "baseline_hypothesis": "<= 2.0 (200%)",
+        "min_val": 0.0,
+        "p50_approx": 0.26107,
+        "p95_approx": 0.41315,
+        "p99_approx": 0.539298,
+        "p99_9_approx": 1.330316,
+        "max_val": 133.463889,
+        "outside_row_count": 16466,
+        "outside_pct": 0.0183
+      },
+      {
+        "metric": "passenger_count",
+        "baseline_hypothesis": "1..6 pax",
+        "min_val": 0,
+        "p50_approx": 1.0,
+        "p95_approx": 3.0,
+        "p99_approx": 4.673669,
+        "p99_9_approx": 6.0,
+        "max_val": 9,
+        "outside_row_count": 16364972,
+        "outside_pct": 18.2051
+      }
+    ]
+  }
+}
