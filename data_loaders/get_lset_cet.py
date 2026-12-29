@@ -15,6 +15,7 @@ from custom.dw_config import (
     generate_batch_id,
     log_etl_step,
     month_end_timestamp,
+    safe_rollback,
     utc_now_naive,
     year_month_to_file_id,
 )
@@ -67,7 +68,9 @@ def select_batch(
                 c.sha256 AS checkpoint_sha256
             FROM audit.source_manifest m
             LEFT JOIN audit.file_checkpoint c
-                ON c.file_name = m.file_name
+                ON c.source_file_id = CAST(
+                    strftime(strptime(m.year_month || '-01', '%Y-%m-%d'), '%Y%m') AS INTEGER
+                )
             WHERE m.file_type = 'yellow_trip'
               AND m.year_month IS NOT NULL
             ORDER BY m.year_month ASC
@@ -100,15 +103,27 @@ def select_batch(
                 break
 
         if selected_files:
-            max_month_end = max(
-                datetime.fromisoformat(month_end_timestamp(f["year_month"]))
-                for f in selected_files
-            )
+            selected_yms = {f["year_month"] for f in selected_files}
+            # Advance cet only across the contiguous COMPLETED/selected prefix so out-of-order
+            # only_year_months loads never jump past earlier incomplete months.
+            contiguous_end: datetime | None = None
+            for _fname, year_month, _rc, sha256, cp_status, cp_sha256 in candidates:
+                ym = str(year_month)
+                is_done_or_selected = (
+                    ym in selected_yms
+                    or (cp_status is not None and str(cp_status) == "COMPLETED"
+                        and str(cp_sha256) == str(sha256))
+                )
+                if not is_done_or_selected:
+                    break
+                contiguous_end = datetime.fromisoformat(month_end_timestamp(ym))
             # Never move watermark backwards when reloading a re-published historical month.
-            cet = max(lset_before, max_month_end)
+            cet = max(lset_before, contiguous_end) if contiguous_end is not None else lset_before
         else:
             cet = lset_before
 
+        batch_status = "RUNNING" if selected_files else "NO_OP"
+        batch_finished = None if selected_files else started_at
         batch_id = generate_batch_id(con, started_at)
         con.execute("BEGIN TRANSACTION;")
         try:
@@ -117,9 +132,17 @@ def select_batch(
                 INSERT INTO audit.etl_batch (
                     batch_id, started_at, finished_at, status, lset_before, cet, rule_version
                 )
-                VALUES (?, ?, NULL, 'RUNNING', ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                [batch_id, started_at, lset_before, cet, rule_version],
+                [
+                    batch_id,
+                    started_at,
+                    batch_finished,
+                    batch_status,
+                    lset_before,
+                    cet,
+                    rule_version,
+                ],
             )
             log_etl_step(
                 con,
@@ -131,7 +154,7 @@ def select_batch(
             )
             con.execute("COMMIT;")
         except Exception:
-            con.execute("ROLLBACK;")
+            safe_rollback(con)
             raise
     finally:
         con.close()

@@ -9,7 +9,10 @@ from typing import Any
 from custom.dw_config import (
     RULE_VERSION,
     connect_duckdb,
+    find_upstream_dict,
     log_etl_step,
+    mark_batch_failed,
+    safe_rollback,
     utc_now_naive,
 )
 from transformers.clean_stage import (
@@ -38,6 +41,8 @@ def stage_batch_to_duckdb(
 
     Guarantees:
       - Per-file transactional DELETE + INSERT on stage.yellow_trip and audit.duplicate_log.
+      - Phase 3 dbt incremental loads MUST also DELETE FROM dds.fact_taxi_trip
+        WHERE source_file_id = ? when a file is re-published.
       - Marks audit.file_checkpoint.status = 'STAGED' only (never 'COMPLETED').
       - Never updates etl.metadata.lset (reserved exclusively for custom/commit_watermark.py).
     """
@@ -47,6 +52,29 @@ def stage_batch_to_duckdb(
     files_to_stage = list(staging_plan.get("files_to_stage", []))
 
     if not files_to_stage:
+        if batch_id:
+            con = connect_duckdb(db_path, temp_dir=temp_dir, memory_limit=memory_limit)
+            try:
+                now_ts = utc_now_naive()
+                con.execute(
+                    """
+                    UPDATE audit.etl_batch
+                    SET status = 'NO_OP', finished_at = ?
+                    WHERE batch_id = ? AND status = 'RUNNING'
+                    """,
+                    [now_ts, batch_id],
+                )
+                log_etl_step(
+                    con,
+                    batch_id,
+                    "duckdbloader",
+                    "NO_OP",
+                    row_count=0,
+                    started_at=started_at,
+                    finished_at=now_ts,
+                )
+            finally:
+                con.close()
         return {
             "batch_id": batch_id,
             "rule_version": rule_version,
@@ -82,26 +110,13 @@ def stage_batch_to_duckdb(
                     [source_file_id],
                 )
                 raw_sql = build_raw_insert_sql(file_path, source_file_id, batch_id)
-                con.execute(raw_sql)
+                raw_count = int(con.execute(raw_sql).fetchone()[0])
 
                 if fault_hook is not None:
                     fault_hook(source_file_id, "after_raw_insert")
 
                 dup_sql = build_dq01_duplicate_log_sql(source_file_id, batch_id)
-                con.execute(dup_sql)
-
-                raw_count = int(
-                    con.execute(
-                        "SELECT COUNT(*) FROM stage.yellow_trip WHERE source_file_id = ?",
-                        [source_file_id],
-                    ).fetchone()[0]
-                )
-                dup_count = int(
-                    con.execute(
-                        "SELECT COUNT(*) FROM audit.duplicate_log WHERE source_file_id = ?",
-                        [source_file_id],
-                    ).fetchone()[0]
-                )
+                dup_count = int(con.execute(dup_sql).fetchone()[0])
 
                 # Intentionally set STAGED only (never COMPLETED; never update etl.metadata.lset).
                 con.execute(
@@ -129,7 +144,23 @@ def stage_batch_to_duckdb(
                 )
                 con.execute("COMMIT;")
             except Exception as exc:
-                con.execute("ROLLBACK;")
+                safe_rollback(con)
+                now_ts = utc_now_naive()
+                con.execute(
+                    """
+                    INSERT INTO audit.file_checkpoint (
+                        source_file_id, file_name, sha256, status, batch_id, updated_at
+                    )
+                    VALUES (?, ?, ?, 'FAILED', ?, ?)
+                    ON CONFLICT (source_file_id) DO UPDATE SET
+                        file_name = EXCLUDED.file_name,
+                        sha256 = EXCLUDED.sha256,
+                        status = 'FAILED',
+                        batch_id = EXCLUDED.batch_id,
+                        updated_at = EXCLUDED.updated_at
+                    """,
+                    [source_file_id, file_name, sha256, batch_id, now_ts],
+                )
                 log_etl_step(
                     con,
                     batch_id,
@@ -138,15 +169,7 @@ def stage_batch_to_duckdb(
                     error_message=str(exc),
                     started_at=file_started,
                 )
-                if batch_id:
-                    con.execute(
-                        """
-                        UPDATE audit.etl_batch
-                        SET status = 'FAILED', finished_at = ?
-                        WHERE batch_id = ?
-                        """,
-                        [utc_now_naive(), batch_id],
-                    )
+                mark_batch_failed(con, batch_id, finished_at=now_ts)
                 raise
 
             staged_file_ids.append(source_file_id)
@@ -186,15 +209,7 @@ def stage_batch_to_duckdb(
                 error_message=str(exc),
                 started_at=clean_started,
             )
-            if batch_id:
-                con.execute(
-                    """
-                    UPDATE audit.etl_batch
-                    SET status = 'FAILED', finished_at = ?
-                    WHERE batch_id = ?
-                    """,
-                    [utc_now_naive(), batch_id],
-                )
+            mark_batch_failed(con, batch_id)
             raise
 
         if batch_id:
@@ -228,8 +243,14 @@ def stage_batch_to_duckdb(
 @data_exporter
 def export_to_duckdb(data: dict[str, Any], *args: Any, **kwargs: Any) -> dict[str, Any]:
     """Mage AI data_exporter block entrypoint for DuckDB staging."""
+    upstream = find_upstream_dict(
+        (data, *args),
+        "files_to_stage",
+        fallback=kwargs.get("staging_plan"),
+        label="export_to_duckdb",
+    )
     return stage_batch_to_duckdb(
-        data,
+        upstream,
         db_path=kwargs.get("db_path"),
         temp_dir=kwargs.get("temp_dir"),
         memory_limit=kwargs.get("memory_limit"),

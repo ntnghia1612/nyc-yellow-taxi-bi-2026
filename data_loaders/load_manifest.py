@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,7 @@ from custom.dw_config import (
     connect_duckdb,
     get_settings,
     parse_timestamp_value,
+    safe_rollback,
     utc_now_naive,
     year_month_to_file_id,
 )
@@ -63,8 +65,18 @@ def sync_manifest(
                 byte_size = int(entry["byte_size"]) if entry.get("byte_size") is not None else None
                 row_count = int(entry["row_count"]) if entry.get("row_count") is not None else None
                 col_names = entry.get("column_names")
-                col_names_json = json.dumps(col_names) if col_names is not None else None
-                sha256 = str(entry["sha256"])
+                if col_names is None:
+                    col_names_json = None
+                elif isinstance(col_names, str):
+                    try:
+                        json.loads(col_names)
+                    except json.JSONDecodeError:
+                        col_names_json = json.dumps(col_names)
+                    else:
+                        col_names_json = col_names
+                else:
+                    col_names_json = json.dumps(col_names)
+                sha256 = str(entry["sha256"]).strip().lower()
                 downloaded_at = parse_timestamp_value(entry.get("downloaded_at"))
 
                 con.execute(
@@ -149,9 +161,25 @@ def sync_manifest(
                         unchanged_completed += 1
                     else:
                         pending_or_changed += 1
+            dup_yms = con.execute(
+                """
+                SELECT year_month, COUNT(*) AS cnt
+                FROM audit.source_manifest
+                WHERE file_type = 'yellow_trip' AND year_month IS NOT NULL
+                GROUP BY 1
+                HAVING COUNT(*) > 1
+                ORDER BY 1
+                """
+            ).fetchall()
+            if dup_yms:
+                print(
+                    f"[WARN] Duplicate yellow_trip year_month rows in audit.source_manifest: "
+                    f"{dup_yms}",
+                    file=sys.stderr,
+                )
             con.execute("COMMIT;")
         except Exception:
-            con.execute("ROLLBACK;")
+            safe_rollback(con)
             raise
     finally:
         con.close()

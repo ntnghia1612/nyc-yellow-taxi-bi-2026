@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import calendar
+import contextlib
 import os
 import re
 from dataclasses import dataclass
@@ -32,19 +33,6 @@ CANONICAL_TRIP_COLS: tuple[str, ...] = (
     "PULocationID",
     "DOLocationID",
     "payment_type",
-    "fare_amount",
-    "extra",
-    "mta_tax",
-    "tip_amount",
-    "tolls_amount",
-    "improvement_surcharge",
-    "total_amount",
-    "congestion_surcharge",
-    "Airport_fee",
-    "cbd_congestion_fee",
-)
-
-MONEY_SOURCE_COLS: tuple[str, ...] = (
     "fare_amount",
     "extra",
     "mta_tax",
@@ -108,23 +96,27 @@ def connect_duckdb(
     settings = get_settings()
     resolved_temp = Path(temp_dir) if temp_dir is not None else settings.temp_dir
     resolved_limit = memory_limit or settings.memory_limit
-    resolved_temp.mkdir(parents=True, exist_ok=True)
+    if not read_only:
+        resolved_temp.mkdir(parents=True, exist_ok=True)
 
     if db_path is None:
         target = settings.duckdb_path
-        target.parent.mkdir(parents=True, exist_ok=True)
+        if not read_only:
+            target.parent.mkdir(parents=True, exist_ok=True)
         target_arg = str(target)
     elif str(db_path) == ":memory:":
         target_arg = ":memory:"
     else:
         target = Path(db_path)
-        target.parent.mkdir(parents=True, exist_ok=True)
+        if not read_only:
+            target.parent.mkdir(parents=True, exist_ok=True)
         target_arg = str(target)
 
     con = duckdb.connect(target_arg, read_only=read_only)
     try:
         con.execute(f"SET memory_limit = {sql_str(resolved_limit)};")
-        con.execute(f"SET temp_directory = {sql_str(resolved_temp.resolve().as_posix())};")
+        if not read_only:
+            con.execute(f"SET temp_directory = {sql_str(resolved_temp.resolve().as_posix())};")
         con.execute("SET preserve_insertion_order = false;")
     except Exception:
         con.close()
@@ -249,3 +241,46 @@ def parse_timestamp_value(value: Any) -> datetime | None:
         text = text[:-1] + "+00:00"
     parsed = datetime.fromisoformat(text)
     return parsed.astimezone(UTC).replace(tzinfo=None) if parsed.tzinfo else parsed
+
+
+def safe_rollback(con: duckdb.DuckDBPyConnection) -> None:
+    """Attempt ROLLBACK without masking the original error if no transaction is active."""
+    with contextlib.suppress(duckdb.TransactionException):
+        con.execute("ROLLBACK;")
+
+
+def mark_batch_failed(
+    con: duckdb.DuckDBPyConnection,
+    batch_id: str | None,
+    *,
+    finished_at: datetime | None = None,
+) -> None:
+    """Mark an audit.etl_batch row as FAILED with a UTC finished_at timestamp."""
+    if not batch_id:
+        return
+    con.execute(
+        """
+        UPDATE audit.etl_batch
+        SET status = 'FAILED', finished_at = ?
+        WHERE batch_id = ?
+        """,
+        [finished_at or utc_now_naive(), batch_id],
+    )
+
+
+def find_upstream_dict(
+    args: tuple[Any, ...],
+    required_key: str,
+    *,
+    fallback: Any = None,
+    label: str = "block",
+) -> dict[str, Any]:
+    """Locate the upstream Mage payload dict containing required_key across positional args."""
+    for arg in args:
+        if isinstance(arg, dict) and required_key in arg:
+            return arg
+    if isinstance(fallback, dict) and (required_key in fallback or fallback == {}):
+        return fallback
+    raise ValueError(
+        f"{label} expected an upstream dict containing key {required_key!r}"
+    )

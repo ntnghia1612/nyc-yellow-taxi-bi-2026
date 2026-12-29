@@ -12,15 +12,19 @@ import geopandas as gpd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from shapely.geometry import Polygon
+from shapely.geometry import GeometryCollection, LineString, Polygon
 
-from custom.dw_config import INITIAL_WATERMARK, connect_duckdb
+from custom.dw_config import INITIAL_WATERMARK, connect_duckdb, generate_batch_id
 from custom.init_duckdb import init_duckdb
-from data_exporters.duckdbloader import stage_batch_to_duckdb
+from data_exporters.duckdbloader import export_to_duckdb, stage_batch_to_duckdb
 from data_loaders.get_lset_cet import select_batch
 from data_loaders.load_manifest import sync_manifest
-from data_loaders.load_reference_data import load_reference_tables
-from data_loaders.load_yellow_trips import build_staging_plan
+from data_loaders.load_reference_data import (
+    _extract_polygonal,
+    load_reference_data,
+    load_reference_tables,
+)
+from data_loaders.load_yellow_trips import build_staging_plan, load_yellow_trips
 from transformers.clean_stage import clean_stage
 
 
@@ -296,6 +300,10 @@ def test_mid_stage_failure_rolls_back_and_recovers_cleanly(tmp_path: Path) -> No
             "SELECT source_file_id, COUNT(*) FROM stage.yellow_trip GROUP BY 1 ORDER BY 1"
         ).fetchall()
         assert counts == [(202401, 3)]  # 202402 rolled back completely
+        cp_202402 = con.execute(
+            "SELECT status FROM audit.file_checkpoint WHERE source_file_id = 202402"
+        ).fetchone()[0]
+        assert cp_202402 == "FAILED"
         batch_status = con.execute(
             "SELECT status FROM audit.etl_batch WHERE batch_id = ?",
             [batch["batch_id"]],
@@ -341,10 +349,26 @@ def test_republish_sha_change_deletes_old_raw_and_duplicate_log_and_skips_comple
     finally:
         con.close()
 
-    # No-op check when nothing changed
+    # No-op check when nothing changed (no dangling RUNNING batch!)
     noop_batch = select_batch(db_path=db_path, temp_dir=temp_dir)
     assert noop_batch["no_op"] is True
     assert noop_batch["selected_files"] == []
+    noop_res = stage_batch_to_duckdb(noop_batch, db_path=db_path, temp_dir=temp_dir)
+    assert noop_res["status"] == "NO_OP"
+
+    con = connect_duckdb(db_path, temp_dir=temp_dir)
+    try:
+        running = con.execute(
+            "SELECT COUNT(*) FROM audit.etl_batch WHERE status = 'RUNNING'"
+        ).fetchone()[0]
+        assert running == 0
+        noop_status = con.execute(
+            "SELECT status, finished_at FROM audit.etl_batch WHERE batch_id = ?",
+            [noop_batch["batch_id"]],
+        ).fetchone()
+        assert noop_status[0] == "NO_OP" and noop_status[1] is not None
+    finally:
+        con.close()
 
     # Re-publish 2024-01 with 1 clean row (drops previous duplicate row completely)
     jan_path = landing / "yellow_tripdata_2024-01.parquet"
@@ -396,3 +420,200 @@ def test_sha256_mismatch_raises(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         build_staging_plan(batch, landing_dir=landing, db_path=db_path, temp_dir=temp_dir)
+
+    con = connect_duckdb(db_path, temp_dir=temp_dir)
+    try:
+        status, finished_at = con.execute(
+            "SELECT status, finished_at FROM audit.etl_batch WHERE batch_id = ?",
+            [batch["batch_id"]],
+        ).fetchone()
+        assert status == "FAILED" and finished_at is not None
+    finally:
+        con.close()
+
+
+def test_republish_failure_rollback_and_contiguous_cet_and_batch_id_collision(
+    tmp_path: Path,
+) -> None:
+    landing, db_path, temp_dir, manifest_path = _build_fixture(tmp_path)
+    init_duckdb(db_path=db_path, temp_dir=temp_dir)
+    sync_manifest(manifest_path, db_path=db_path, temp_dir=temp_dir)
+
+    # Out-of-order load of 2025-01 while 2024-01 is still PENDING MUST NOT jump cet forward
+    ooo_batch = select_batch(db_path=db_path, temp_dir=temp_dir, only_year_months=["2025-01"])
+    assert ooo_batch["cet"] == INITIAL_WATERMARK
+
+    # Stage 2024-01 & 2024-02 first
+    b1 = select_batch(db_path=db_path, temp_dir=temp_dir)
+    p1 = build_staging_plan(b1, landing_dir=landing, db_path=db_path, temp_dir=temp_dir)
+    stage_batch_to_duckdb(p1, db_path=db_path, temp_dir=temp_dir)
+
+    # Fail mid-republish of 2024-01 -> prior committed 3 rows & 1 dup row must remain intact
+    def _boom(source_file_id: int, stage_point: str) -> None:
+        if source_file_id == 202401 and stage_point == "after_raw_insert":
+            raise RuntimeError("Mid-republish boom")
+
+    jan_path = landing / "yellow_tripdata_2024-01.parquet"
+    new_sha, new_cnt, new_cols = _write_trip_parquet(
+        jan_path,
+        [_trip(datetime(2024, 1, 20, 12, 0), datetime(2024, 1, 20, 12, 10))],
+    )
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for entry in payload["files"]:
+        if entry["file_name"] == "yellow_tripdata_2024-01.parquet":
+            entry["sha256"] = new_sha
+            entry["row_count"] = new_cnt
+            entry["column_names"] = new_cols
+            entry["byte_size"] = jan_path.stat().st_size
+    manifest_path.write_text(json.dumps(payload), encoding="utf-8")
+    sync_manifest(manifest_path, db_path=db_path, temp_dir=temp_dir)
+
+    b2 = select_batch(db_path=db_path, temp_dir=temp_dir, only_year_months=["2024-01"])
+    p2 = build_staging_plan(b2, landing_dir=landing, db_path=db_path, temp_dir=temp_dir)
+    with pytest.raises(RuntimeError, match="Mid-republish boom"):
+        stage_batch_to_duckdb(p2, db_path=db_path, temp_dir=temp_dir, fault_hook=_boom)
+
+    con = connect_duckdb(db_path, temp_dir=temp_dir)
+    try:
+        assert con.execute(
+            "SELECT COUNT(*) FROM stage.yellow_trip WHERE source_file_id = 202401"
+        ).fetchone()[0] == 3
+        assert con.execute(
+            "SELECT COUNT(*) FROM audit.duplicate_log WHERE source_file_id = 202401"
+        ).fetchone()[0] == 1
+        assert con.execute(
+            "SELECT status FROM audit.file_checkpoint WHERE source_file_id = 202401"
+        ).fetchone()[0] == "FAILED"
+
+        # Verify generate_batch_id same-second collision suffix
+        fixed_ts = datetime(2026, 5, 1, 12, 0, 0)
+        bid0 = generate_batch_id(con, fixed_ts)
+        con.execute(
+            "INSERT INTO audit.etl_batch VALUES (?, ?, NULL, 'NO_OP', ?, ?, 1)",
+            [bid0, fixed_ts, fixed_ts, fixed_ts],
+        )
+        bid1 = generate_batch_id(con, fixed_ts)
+        assert bid1 == f"{bid0}_01"
+    finally:
+        con.close()
+
+
+def test_reference_edge_cases_manifest_errors_and_mage_parent_order(tmp_path: Path) -> None:
+    # _extract_polygonal handles GeometryCollection & rejects empty geometry
+    poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1)])
+    gc = GeometryCollection([LineString([(0, 0), (2, 2)]), Polygon(), poly])
+    assert _extract_polygonal(gc).equals(poly)
+    with pytest.raises(ValueError, match="Empty polygonal"):
+        _extract_polygonal(Polygon())
+
+    # UTF-8 BOM CSV + __MACOSX stub + orphan shapefile ID + missing .shp + dup LocationID
+    landing, db_path, temp_dir, manifest_path = _build_fixture(tmp_path)
+    init_duckdb(db_path=db_path, temp_dir=temp_dir)
+    bom_csv = landing / "taxi_zone_lookup.csv"
+    bom_csv.write_bytes(b"\xef\xbb\xbf" + bom_csv.read_bytes())
+
+    zones_zip = landing / "taxi_zones.zip"
+    gdf = gpd.GeoDataFrame(
+        {"LocationID": [56, 999]},
+        geometry=[poly, Polygon([(2, 0), (3, 0), (3, 1), (2, 1)])],
+        crs="EPSG:2263",
+    )
+    shp_dir = tmp_path / "shp2"
+    shp_dir.mkdir()
+    gdf.to_file(shp_dir / "taxi_zones.shp")
+    with zipfile.ZipFile(zones_zip, "w") as zf:
+        zf.writestr("__MACOSX/taxi_zones/._taxi_zones.shp", b"stub")
+        for part in shp_dir.iterdir():
+            zf.write(part, arcname=f"taxi_zones/{part.name}")
+
+    ref_res = load_reference_tables(landing_dir=landing, db_path=db_path, temp_dir=temp_dir)
+    assert ref_res["orphan_geometry_ids"] == [999]
+
+    # Duplicate LocationID raises
+    bom_csv.write_text(
+        "LocationID,Borough,Zone,service_zone\n1,A,B,C\n1,A,B,C\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Duplicate LocationID"):
+        load_reference_tables(landing_dir=landing, db_path=db_path, temp_dir=temp_dir)
+
+    # Missing .shp raises
+    with zipfile.ZipFile(zones_zip, "w") as zf:
+        zf.writestr("README.txt", "no shapefile here")
+    bom_csv.write_text(
+        "LocationID,Borough,Zone,service_zone\n56,Queens,Corona,Boro Zone\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(FileNotFoundError, match=r"No \.shp file"):
+        load_reference_tables(landing_dir=landing, db_path=db_path, temp_dir=temp_dir)
+
+    # Manifest validation: missing 'files' list + pre-encoded column_names + uppercase sha256
+    bad_man = tmp_path / "bad_manifest.json"
+    bad_man.write_text(json.dumps({"not_files": []}), encoding="utf-8")
+    with pytest.raises(ValueError, match="'files' must be a list"):
+        sync_manifest(bad_man, db_path=db_path, temp_dir=temp_dir)
+
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    payload["files"][2]["column_names"] = json.dumps(["VendorID"])
+    payload["files"][2]["sha256"] = payload["files"][2]["sha256"].upper()
+    manifest_path.write_text(json.dumps(payload), encoding="utf-8")
+    sync_manifest(manifest_path, db_path=db_path, temp_dir=temp_dir)
+
+    con = connect_duckdb(db_path, temp_dir=temp_dir)
+    try:
+        stored_cols, stored_sha = con.execute(
+            "SELECT column_names, sha256 FROM audit.source_manifest "
+            "WHERE file_name = 'yellow_tripdata_2024-01.parquet'"
+        ).fetchone()
+        assert json.loads(stored_cols) == ["VendorID"]
+        assert stored_sha == stored_sha.lower()
+    finally:
+        con.close()
+
+    # Mage multi-parent resilience (decoy dict as args[0]) + COMPLETED skip + missing file FAILED
+    decoy = {"taxi_zone_rows": 5}
+    batch = select_batch(db_path=db_path, temp_dir=temp_dir, only_year_months=["2024-01"])
+    plan = load_yellow_trips(decoy, batch, landing_dir=landing, db_path=db_path, temp_dir=temp_dir)
+    transformed = clean_stage(decoy, plan)
+    exported = export_to_duckdb(decoy, transformed, db_path=db_path, temp_dir=temp_dir)
+    assert exported["status"] == "STAGED"
+
+    # Reference entrypoint tolerates decoy arg[0] too
+    with pytest.raises(FileNotFoundError):
+        load_reference_data(decoy, batch, landing_dir=landing, db_path=db_path, temp_dir=temp_dir)
+    con = connect_duckdb(db_path, temp_dir=temp_dir)
+    try:
+        assert con.execute(
+            "SELECT status FROM audit.etl_batch WHERE batch_id = ?",
+            [batch["batch_id"]],
+        ).fetchone()[0] == "STAGED"
+    finally:
+        con.close()
+
+    # Missing file on disk marks batch FAILED
+    b_miss = select_batch(db_path=db_path, temp_dir=temp_dir, only_year_months=["2024-02"])
+    (landing / "yellow_tripdata_2024-02.parquet").unlink()
+    with pytest.raises(FileNotFoundError, match="Expected landing Parquet missing"):
+        build_staging_plan(b_miss, landing_dir=landing, db_path=db_path, temp_dir=temp_dir)
+    con = connect_duckdb(db_path, temp_dir=temp_dir)
+    try:
+        assert con.execute(
+            "SELECT status FROM audit.etl_batch WHERE batch_id = ?",
+            [b_miss["batch_id"]],
+        ).fetchone()[0] == "FAILED"
+    finally:
+        con.close()
+
+    # COMPLETED+SHA match is skipped inside build_staging_plan
+    con = connect_duckdb(db_path, temp_dir=temp_dir)
+    try:
+        con.execute(
+            "UPDATE audit.file_checkpoint SET status = 'COMPLETED' WHERE source_file_id = 202401"
+        )
+    finally:
+        con.close()
+    skip_res = build_staging_plan(
+        batch, landing_dir=landing, db_path=db_path, temp_dir=temp_dir
+    )
+    assert len(skip_res["skipped_files"]) == 1
+    assert skip_res["no_op"] is True

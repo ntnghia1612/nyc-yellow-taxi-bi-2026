@@ -8,8 +8,10 @@ from typing import Any
 
 from custom.dw_config import (
     connect_duckdb,
+    find_upstream_dict,
     get_settings,
     log_etl_step,
+    mark_batch_failed,
     utc_now_naive,
 )
 
@@ -108,6 +110,7 @@ def build_staging_plan(
             error_message=str(exc),
             started_at=started_at,
         )
+        mark_batch_failed(con, batch_id)
         raise
     finally:
         con.close()
@@ -123,7 +126,12 @@ def build_staging_plan(
 @data_loader
 def load_yellow_trips(*args: Any, **kwargs: Any) -> dict[str, Any]:
     """Mage AI data_loader block entrypoint producing a zero-RAM Parquet staging plan."""
-    batch_plan = args[0] if args and isinstance(args[0], dict) else kwargs.get("batch_plan", {})
+    batch_plan = find_upstream_dict(
+        args,
+        "selected_files",
+        fallback=kwargs.get("batch_plan"),
+        label="load_yellow_trips",
+    )
     return build_staging_plan(
         batch_plan,
         landing_dir=kwargs.get("landing_dir"),

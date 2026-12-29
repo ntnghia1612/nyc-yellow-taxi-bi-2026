@@ -74,7 +74,7 @@ DDL_STATEMENTS: tuple[str, ...] = (
         source_file_id INTEGER PRIMARY KEY,
         file_name VARCHAR,
         sha256 VARCHAR,
-        status VARCHAR,
+        status VARCHAR CHECK (status IN ('PENDING', 'STAGED', 'COMPLETED', 'FAILED')),
         batch_id VARCHAR,
         updated_at TIMESTAMP
     );

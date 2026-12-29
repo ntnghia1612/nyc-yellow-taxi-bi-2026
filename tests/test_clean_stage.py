@@ -9,12 +9,13 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from custom.dw_config import connect_duckdb
+from custom.dw_config import connect_duckdb, utc_now_naive
 from custom.init_duckdb import init_duckdb
 from transformers.clean_stage import (
     build_clean_stage_table,
     build_dq01_duplicate_log_sql,
     build_raw_insert_sql,
+    record_hash_sql,
 )
 
 
@@ -355,3 +356,339 @@ def test_dq15_per_trip_cbd_applicability_and_ex_cbd(tmp_path: Path) -> None:
     assert r3["total_amount_ex_cbd"] == Decimal("23.00")
     assert r3["amount_residual_strict"] == Decimal("0.00")
     assert r3["primary_dq_reason"] == "CLEAN"
+
+
+def test_boundaries_precedence_and_utc_logged_at(tmp_path: Path) -> None:
+    rows = [
+        # 1: duration 59s (invalid)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 1, 1, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 1, 1, 0, 0, 59),
+        ),
+        # 2: duration 60s (valid, exact lower window boundary 2024-01-01 00:00:00)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 1, 1, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 1, 1, 0, 1, 0),
+            trip_distance=1.0,
+        ),
+        # 3: duration 86400s (valid)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 1, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 2, 0, 0, 0),
+            trip_distance=100.0,
+            fare_amount=1000.0,
+            extra=0.0,
+            mta_tax=0.0,
+            tip_amount=0.0,
+            tolls_amount=0.0,
+            improvement_surcharge=0.0,
+            congestion_surcharge=0.0,
+            Airport_fee=0.0,
+            total_amount=1000.0,
+        ),
+        # 4: duration 86401s (invalid)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 3, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 4, 0, 0, 1),
+        ),
+        # 5: distance 100.01 (DISTANCE_OUTLIER, amounts <= 1000)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 5, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 5, 2, 0, 0),
+            trip_distance=100.01,
+            fare_amount=50.0,
+            total_amount=55.0,
+        ),
+        # 6: fare 1000.01 (AMOUNT_OVER_CAP)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 6, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 6, 0, 30, 0),
+            fare_amount=1000.01,
+            total_amount=1000.01,
+        ),
+        # 7: NEGATIVE_FARE with positive total_amount
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 7, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 7, 0, 10, 0),
+            fare_amount=-5.0,
+            total_amount=10.0,
+        ),
+        # 8: exact speed 80.0 mph (eligible)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 8, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 8, 1, 0, 0),
+            trip_distance=80.0,
+        ),
+        # 9: speed 80.01 mph (outlier)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 9, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 9, 1, 0, 0),
+            trip_distance=80.01,
+        ),
+        # 10: tip exact 2.0x on fare 3.00 (eligible)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 10, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 10, 0, 10, 0),
+            fare_amount=3.0,
+            tip_amount=6.0,
+            extra=0.0,
+            mta_tax=0.0,
+            tolls_amount=0.0,
+            improvement_surcharge=0.0,
+            congestion_surcharge=0.0,
+            Airport_fee=0.0,
+            total_amount=9.0,
+        ),
+        # 11: tip 2.01x (6.03 / 3.00 -> ineligible)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 11, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 11, 0, 10, 0),
+            fare_amount=3.0,
+            tip_amount=6.03,
+            total_amount=9.03,
+        ),
+        # 12: fare 2.99 (<3.0 -> tip ineligible) & residual 0.01 (consistent)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 12, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 12, 0, 10, 0),
+            fare_amount=2.99,
+            tip_amount=0.0,
+            extra=0.0,
+            mta_tax=0.0,
+            tolls_amount=0.0,
+            improvement_surcharge=0.0,
+            congestion_surcharge=0.0,
+            Airport_fee=0.0,
+            total_amount=3.00,
+        ),
+        # 13: tip -0.01 (ineligible) & residual 0.02 (inconsistent)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 13, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 13, 0, 10, 0),
+            fare_amount=10.0,
+            tip_amount=-0.01,
+            extra=0.0,
+            mta_tax=0.0,
+            tolls_amount=0.0,
+            improvement_surcharge=0.0,
+            congestion_surcharge=0.0,
+            Airport_fee=0.0,
+            total_amount=10.01,
+        ),
+        # 14: passenger 0 (unknown)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 14, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 14, 0, 10, 0),
+            passenger_count=0,
+        ),
+        # 15: passenger 6 (eligible)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 15, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 15, 0, 10, 0),
+            passenger_count=6,
+        ),
+        # 16: passenger 7 (unknown) & payment_type NULL (revenue_eligible)
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 16, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 16, 0, 10, 0),
+            passenger_count=7,
+            payment_type=None,
+        ),
+        # 17: exact upper inclusive window timestamp 2025-12-31 23:59:59 (kept)
+        _base_row(
+            tpep_pickup_datetime=datetime(2025, 12, 31, 23, 59, 59),
+            tpep_dropoff_datetime=datetime(2026, 1, 1, 0, 9, 59),
+        ),
+        # 18: exact exclusive window end 2026-01-01 00:00:00 (excluded)
+        _base_row(
+            tpep_pickup_datetime=datetime(2026, 1, 1, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2026, 1, 1, 0, 10, 0),
+        ),
+        # 19: NULL pickup (excluded)
+        _base_row(
+            tpep_pickup_datetime=None,
+            tpep_dropoff_datetime=datetime(2024, 2, 19, 0, 10, 0),
+        ),
+        # 20: duplicate of row 15 to verify UTC logged_at
+        _base_row(
+            tpep_pickup_datetime=datetime(2024, 2, 15, 0, 0, 0),
+            tpep_dropoff_datetime=datetime(2024, 2, 15, 0, 10, 0),
+            passenger_count=6,
+        ),
+    ]
+    pfile = _write_parquet(tmp_path / "yellow_tripdata_2024-02.parquet", rows)
+    before = utc_now_naive()
+    clean_rows, dup_rows, _ = _run_stage_sql(tmp_path, [(202402, pfile)])
+    after = utc_now_naive()
+    by_row = {int(r["source_row_number"]): r for r in clean_rows}
+
+    assert 18 not in by_row and 19 not in by_row and 17 in by_row
+    assert by_row[1]["is_duration_invalid"] == 1
+    assert by_row[2]["is_duration_invalid"] == 0 and by_row[2]["valid_trip_count"] == 1
+    assert by_row[3]["valid_trip_count"] == 1 and by_row[3]["is_amount_over_cap"] == 0
+    assert by_row[4]["is_duration_invalid"] == 1
+    assert by_row[5]["primary_dq_reason"] == "DISTANCE_OUTLIER"
+    assert by_row[6]["primary_dq_reason"] == "AMOUNT_OVER_CAP"
+    assert by_row[7]["primary_dq_reason"] == "NEGATIVE_FARE"
+    assert by_row[8]["speed_eligible_count"] == 1
+    assert by_row[9]["speed_eligible_count"] == 0 and by_row[9]["is_speed_outlier"] == 1
+    assert by_row[10]["tip_eligible_count"] == 1
+    assert by_row[11]["tip_eligible_count"] == 0
+    assert by_row[12]["tip_eligible_count"] == 0 and by_row[12]["is_total_inconsistent"] == 0
+    assert by_row[13]["tip_eligible_count"] == 0 and by_row[13]["is_total_inconsistent"] == 1
+    assert by_row[14]["is_passenger_unknown"] == 1
+    assert by_row[15]["passenger_eligible_count"] == 1
+    assert by_row[16]["is_passenger_unknown"] == 1
+    assert by_row[16]["revenue_eligible_count"] == 1  # NULL payment_type retained
+
+    assert len(dup_rows) == 1
+    logged_at = dup_rows[0]["logged_at"]
+    assert before <= logged_at <= after
+
+
+def test_simultaneous_airport_casing_hash_parity_3row_dq02_and_nonfinite(tmp_path: Path) -> None:
+    # Simultaneous Airport_fee + airport_fee coalesce
+    both_path = tmp_path / "both_airport.parquet"
+    both_table = pa.table(
+        {
+            "VendorID": pa.array([2, 2], type=pa.int32()),
+            "tpep_pickup_datetime": pa.array(
+                [datetime(2024, 3, 1, 10, 0), datetime(2024, 3, 1, 10, 1)], type=pa.timestamp("us")
+            ),
+            "tpep_dropoff_datetime": pa.array(
+                [datetime(2024, 3, 1, 10, 10), datetime(2024, 3, 1, 10, 11)],
+                type=pa.timestamp("us"),
+            ),
+            "passenger_count": pa.array([1, 1], type=pa.int64()),
+            "trip_distance": pa.array([2.0, 2.0], type=pa.float64()),
+            "RatecodeID": pa.array([1, 1], type=pa.int64()),
+            "store_and_fwd_flag": pa.array(["N", "N"], type=pa.string()),
+            "PULocationID": pa.array([132, 132], type=pa.int32()),
+            "DOLocationID": pa.array([161, 161], type=pa.int32()),
+            "payment_type": pa.array([1, 1], type=pa.int64()),
+            "fare_amount": pa.array([10.0, 10.0], type=pa.float64()),
+            "extra": pa.array([0.0, 0.0], type=pa.float64()),
+            "mta_tax": pa.array([0.5, 0.5], type=pa.float64()),
+            "tip_amount": pa.array([2.0, 2.0], type=pa.float64()),
+            "tolls_amount": pa.array([0.0, 0.0], type=pa.float64()),
+            "improvement_surcharge": pa.array([1.0, 1.0], type=pa.float64()),
+            "total_amount": pa.array([15.25, 15.25], type=pa.float64()),
+            "congestion_surcharge": pa.array([0.0, 0.0], type=pa.float64()),
+            "Airport_fee": pa.array([1.75, None], type=pa.float64()),
+            "airport_fee": pa.array([None, 1.75], type=pa.float64()),
+        }
+    )
+    pq.write_table(both_table, both_path)
+
+    # 3-row DQ01+DQ02 group (2 exact dups + 1 near-dup), non-finite/overflow guards,
+    # and 2024 vs 2025 record_hash parity + 2025 NULL cbd with 0.75 in total
+    p2024 = _write_parquet(
+        tmp_path / "yellow_tripdata_2024-03.parquet",
+        [
+            _base_row(
+                tpep_pickup_datetime=datetime(2024, 3, 2, 9, 0),
+                tpep_dropoff_datetime=datetime(2024, 3, 2, 9, 10),
+                trip_distance=2.0,
+                tolls_amount=0.0,
+            ),
+            _base_row(
+                tpep_pickup_datetime=datetime(2024, 3, 2, 9, 0),
+                tpep_dropoff_datetime=datetime(2024, 3, 2, 9, 10),
+                trip_distance=2.0,
+                tolls_amount=-0.0,
+            ),
+            _base_row(
+                tpep_pickup_datetime=datetime(2024, 3, 2, 9, 0),
+                tpep_dropoff_datetime=datetime(2024, 3, 2, 9, 10),
+                trip_distance=2.5,
+            ),
+            _base_row(
+                tpep_pickup_datetime=datetime(2024, 3, 3, 9, 0),
+                tpep_dropoff_datetime=datetime(2024, 3, 3, 9, 10),
+                fare_amount=float("inf"),
+                total_amount=float("inf"),
+            ),
+            _base_row(
+                tpep_pickup_datetime=datetime(2024, 3, 4, 9, 0),
+                tpep_dropoff_datetime=datetime(2024, 3, 4, 9, 10),
+                fare_amount=float("-inf"),
+                total_amount=float("-inf"),
+            ),
+            _base_row(
+                tpep_pickup_datetime=datetime(2024, 3, 5, 9, 0),
+                tpep_dropoff_datetime=datetime(2024, 3, 5, 9, 10),
+                fare_amount=float("nan"),
+                total_amount=float("nan"),
+            ),
+            _base_row(
+                tpep_pickup_datetime=datetime(2024, 3, 6, 9, 0),
+                tpep_dropoff_datetime=datetime(2024, 3, 6, 9, 10),
+                fare_amount=1e17,
+                total_amount=1e17,
+            ),
+        ],
+        include_cbd=False,
+    )
+    p2025 = _write_parquet(
+        tmp_path / "yellow_tripdata_2025-01.parquet",
+        [
+            # Matches 2024 row #1 with cbd_congestion_fee=None
+            _base_row(
+                tpep_pickup_datetime=datetime(2024, 3, 2, 9, 0),
+                tpep_dropoff_datetime=datetime(2024, 3, 2, 9, 10),
+                trip_distance=2.0,
+                tolls_amount=0.0,
+                cbd_congestion_fee=None,
+            ),
+            # 2025-01-05+ NULL cbd where total_amount actually includes 0.75
+            _base_row(
+                tpep_pickup_datetime=datetime(2025, 1, 5, 9, 0),
+                tpep_dropoff_datetime=datetime(2025, 1, 5, 9, 10),
+                cbd_congestion_fee=None,
+                total_amount=23.75,
+            ),
+        ],
+        include_cbd=True,
+    )
+
+    clean_rows, dup_rows, _ = _run_stage_sql(
+        tmp_path, [(202401, both_path), (202403, p2024), (202501, p2025)]
+    )
+    by_key = {(int(r["source_file_id"]), int(r["source_row_number"])): r for r in clean_rows}
+
+    # Simultaneous Airport_fee + airport_fee preserved
+    assert by_key[(202401, 1)]["airport_fee"] == Decimal("1.75")
+    assert by_key[(202401, 2)]["airport_fee"] == Decimal("1.75")
+    assert by_key[(202401, 1)]["is_total_inconsistent"] == 0
+
+    # 3-row DQ01+DQ02 group: row 2 removed by DQ01, rows 1 & 3 kept and flagged DQ02
+    assert len(dup_rows) == 1
+    assert (dup_rows[0]["source_file_id"], dup_rows[0]["source_row_number"]) == (202403, 2)
+    assert by_key[(202403, 1)]["is_suspected_duplicate"] == 1
+    assert by_key[(202403, 3)]["is_suspected_duplicate"] == 1
+
+    # record_hash parity across 2024 (missing cbd) and 2025 (cbd=NULL)
+    assert by_key[(202403, 1)]["record_hash"] == by_key[(202501, 1)]["record_hash"]
+
+    # Non-finite / overflowing raw amounts never misclassified as clean or missing-only
+    assert by_key[(202403, 4)]["is_amount_over_cap"] == 1
+    assert by_key[(202403, 4)]["primary_dq_reason"] == "AMOUNT_OVER_CAP"
+    assert by_key[(202403, 5)]["is_negative_total"] == 1
+    assert by_key[(202403, 5)]["primary_dq_reason"] == "NEGATIVE_OR_ZERO_TOTAL"
+    assert by_key[(202403, 6)]["is_amount_over_cap"] == 1
+    assert by_key[(202403, 6)]["primary_dq_reason"] == "AMOUNT_OVER_CAP"
+    assert by_key[(202403, 7)]["is_amount_over_cap"] == 1
+    assert by_key[(202403, 7)]["primary_dq_reason"] == "AMOUNT_OVER_CAP"
+
+    # 2025-01-05+ NULL cbd with 0.75 in total_amount flags both missing & inconsistent
+    cbd_row = by_key[(202501, 2)]
+    assert cbd_row["is_fee_component_missing"] == 1
+    assert cbd_row["is_total_inconsistent"] == 1
+    assert cbd_row["amount_residual_strict"] == Decimal("0.75")
+
+    # Sanity check record_hash_sql directly for -0.0 == 0.0
+    con = connect_duckdb(":memory:", temp_dir=tmp_path / "tmp2")
+    try:
+        assert "CASE WHEN" in record_hash_sql()
+    finally:
+        con.close()

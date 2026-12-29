@@ -13,8 +13,11 @@ from shapely.geometry import GeometryCollection, MultiPolygon, Polygon
 
 from custom.dw_config import (
     connect_duckdb,
+    find_upstream_dict,
     get_settings,
     log_etl_step,
+    mark_batch_failed,
+    safe_rollback,
     utc_now_naive,
 )
 
@@ -33,7 +36,11 @@ GEOGRAPHIC_CRS = "EPSG:4326"
 def _read_zones_shapefile(zones_zip: Path) -> gpd.GeoDataFrame:
     """Read the .shp layer inside a TLC zip archive (handles nested subdirectories)."""
     with zipfile.ZipFile(zones_zip) as zf:
-        shp_members = sorted(name for name in zf.namelist() if name.lower().endswith(".shp"))
+        shp_members = sorted(
+            name
+            for name in zf.namelist()
+            if name.lower().endswith(".shp") and not name.startswith("__MACOSX/")
+        )
     if not shp_members:
         raise FileNotFoundError(f"No .shp file found inside {zones_zip}")
     uri = f"zip://{zones_zip.resolve().as_posix()}!{shp_members[0]}"
@@ -41,11 +48,17 @@ def _read_zones_shapefile(zones_zip: Path) -> gpd.GeoDataFrame:
 
 
 def _extract_polygonal(geom: Any) -> Polygon | MultiPolygon:
-    """Keep only polygonal parts if make_valid() emits a GeometryCollection."""
+    """Keep only non-empty polygonal parts if make_valid() emits a GeometryCollection."""
     if isinstance(geom, (Polygon, MultiPolygon)):
+        if geom.is_empty:
+            raise ValueError("Empty polygonal geometry after repair")
         return geom
     if isinstance(geom, GeometryCollection):
-        polys = [part for part in geom.geoms if isinstance(part, (Polygon, MultiPolygon))]
+        polys = [
+            part
+            for part in geom.geoms
+            if isinstance(part, (Polygon, MultiPolygon)) and not part.is_empty
+        ]
         if len(polys) == 1:
             return polys[0]
         if polys:
@@ -54,14 +67,15 @@ def _extract_polygonal(geom: Any) -> Polygon | MultiPolygon:
                 if isinstance(part, Polygon):
                     flattened.append(part)
                 else:
-                    flattened.extend(part.geoms)
-            return MultiPolygon(flattened)
+                    flattened.extend(p for p in part.geoms if not p.is_empty)
+            if flattened:
+                return MultiPolygon(flattened)
     raise ValueError(f"Expected polygonal geometry after repair, got {type(geom).__name__}")
 
 
 def load_lookup_frame(lookup_csv: Path) -> pd.DataFrame:
     """Read taxi_zone_lookup.csv preserving literal 'N/A' and 'Unknown' strings."""
-    df = pd.read_csv(lookup_csv, keep_default_na=False, dtype=str)
+    df = pd.read_csv(lookup_csv, encoding="utf-8-sig", keep_default_na=False, dtype=str)
     missing = [col for col in REQUIRED_LOOKUP_COLS if col not in df.columns]
     if missing:
         raise ValueError(f"Missing required columns in {lookup_csv}: {missing}")
@@ -90,7 +104,7 @@ def build_zone_shapes(zones_zip: Path) -> tuple[list[tuple[Any, ...]], int]:
         dup_ids = sorted(work.loc[work["LocationID"].duplicated(), "LocationID"].tolist())
         raise ValueError(f"Duplicate LocationID values in {zones_zip}: {dup_ids}")
 
-    if work.crs.to_string().upper() != PROJECTED_CRS:
+    if work.crs.to_epsg() != 2263:
         work = work.to_crs(PROJECTED_CRS)
 
     invalid_mask = ~work.geometry.is_valid
@@ -154,6 +168,7 @@ def load_reference_tables(
     lookup_ids = {r[0] for r in lookup_rows}
     shape_ids = {r[0] for r in shape_rows}
     missing_geometry_ids = sorted(lookup_ids - shape_ids)
+    orphan_geometry_ids = sorted(shape_ids - lookup_ids)
 
     con = connect_duckdb(db_path, temp_dir=temp_dir, memory_limit=memory_limit)
     try:
@@ -187,7 +202,7 @@ def load_reference_tables(
             )
             con.execute("COMMIT;")
         except Exception as exc:
-            con.execute("ROLLBACK;")
+            safe_rollback(con)
             log_etl_step(
                 con,
                 batch_id,
@@ -196,6 +211,7 @@ def load_reference_tables(
                 error_message=str(exc),
                 started_at=started_at,
             )
+            mark_batch_failed(con, batch_id)
             raise
     finally:
         con.close()
@@ -205,13 +221,16 @@ def load_reference_tables(
         "taxi_zone_shape_rows": len(shape_rows),
         "repaired_geometry_count": repaired_count,
         "missing_geometry_ids": missing_geometry_ids,
+        "orphan_geometry_ids": orphan_geometry_ids,
     }
 
 
 @data_loader
 def load_reference_data(*args: Any, **kwargs: Any) -> dict[str, Any]:
     """Mage AI data_loader block entrypoint for TLC reference CSV + shapefile."""
-    upstream = args[0] if args and isinstance(args[0], dict) else {}
+    upstream = find_upstream_dict(
+        args, "batch_id", fallback={}, label="load_reference_data"
+    )
     return load_reference_tables(
         landing_dir=kwargs.get("landing_dir"),
         db_path=kwargs.get("db_path"),
