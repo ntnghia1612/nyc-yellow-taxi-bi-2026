@@ -46,8 +46,12 @@ def log_dbt_test_results(
     temp_dir: Path | str | None = None,
     memory_limit: str | None = None,
     fail_on_error: bool = False,
+    allow_warnings: bool = False,
 ) -> dict[str, Any]:
-    """Load dbt test results into audit.test_log and return gate status."""
+    """Load dbt test results into audit.test_log and return strict gate status (PASS-only).
+
+    NOTE: MAX(test_log_id)+1 relies on DuckDB single-writer execution (threads: 1).
+    """
     started_at = utc_now_naive()
     rr_path = (
         Path(run_results_path)
@@ -97,7 +101,8 @@ def log_dbt_test_results(
         test_rows.append((test_name, model_name, status_raw, failures_int, exec_sec))
 
     total_tests = len(test_rows)
-    all_passed = total_tests > 0 and failed == 0
+    # Strict 100% pass gate (matches GEMINI.md): WARN blocks commit unless allow_warnings=True.
+    all_passed = total_tests > 0 and failed == 0 and (allow_warnings or warned == 0)
     run_at = utc_now_naive()
 
     con = connect_duckdb(db_path, temp_dir=temp_dir, memory_limit=memory_limit)
@@ -131,7 +136,11 @@ def log_dbt_test_results(
                     inserts,
                 )
             step_status = "SUCCESS" if all_passed else "FAILED"
-            err_msg = None if all_passed else f"{failed} failed / {total_tests} total dbt tests"
+            err_msg = (
+                None
+                if all_passed
+                else f"{failed} failed, {warned} warned / {total_tests} total dbt tests"
+            )
             log_etl_step(
                 con,
                 batch_id,
@@ -163,7 +172,7 @@ def log_dbt_test_results(
     if fail_on_error and not all_passed:
         raise RuntimeError(
             f"dbt test gate failed for batch {batch_id}: "
-            f"{failed} failed out of {total_tests} tests (see audit.test_log)."
+            f"{failed} failed, {warned} warned out of {total_tests} tests (see audit.test_log)."
         )
     return summary
 
@@ -185,4 +194,5 @@ def log_dbt_tests(*args: Any, **kwargs: Any) -> dict[str, Any]:
         temp_dir=kwargs.get("temp_dir"),
         memory_limit=kwargs.get("memory_limit"),
         fail_on_error=bool(kwargs.get("fail_on_error", True)),
+        allow_warnings=bool(kwargs.get("allow_warnings", False)),
     )

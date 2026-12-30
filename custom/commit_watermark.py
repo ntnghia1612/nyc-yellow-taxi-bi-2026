@@ -14,6 +14,7 @@ from custom.dw_config import (
     month_end_timestamp,
     safe_rollback,
     utc_now_naive,
+    year_month_to_file_id,
 )
 
 if "custom" not in globals():
@@ -29,6 +30,7 @@ def commit_watermark(
     *,
     source_name: str = SOURCE_NAME,
     commit_all_staged: bool = False,
+    allow_warnings: bool = False,
     db_path: Path | str | None = None,
     temp_dir: Path | str | None = None,
     memory_limit: str | None = None,
@@ -40,12 +42,16 @@ def commit_watermark(
     started_at = utc_now_naive()
     con = connect_duckdb(db_path, temp_dir=temp_dir, memory_limit=memory_limit)
     try:
-        # Double gate: verify audit.test_log has >0 rows for batch_id and ZERO non-PASS/WARN rows.
+        # Double gate: verify audit.test_log has >0 rows for batch_id and 100% PASS (unless warned
+        # explicitly allowed).
+        bad_status_sql = (
+            "status NOT IN ('PASS', 'WARN')" if allow_warnings else "status != 'PASS'"
+        )
         gate_row = con.execute(
-            """
+            f"""
             SELECT
                 COUNT(*) AS total_tests,
-                COUNT(*) FILTER (WHERE status NOT IN ('PASS', 'WARN')) AS failing_tests
+                COUNT(*) FILTER (WHERE {bad_status_sql}) AS failing_tests
             FROM audit.test_log
             WHERE batch_id = ?
             """,
@@ -82,11 +88,11 @@ def commit_watermark(
         current_lset: datetime = meta_row[0]
         current_cet: datetime = meta_row[1]
 
-        new_lset = max(current_lset, batch_cet)
-        new_cet = max(current_cet, batch_cet)
+        contiguous_staged_ids: list[int] = []
         if commit_all_staged:
-            # Deferred-OLAP backfill commits all STAGED months atomically; compute the
-            # contiguous end-of-month across COMPLETED/STAGED months matching manifest sha256.
+            # Deferred-OLAP backfill commits ONLY the contiguous prefix of COMPLETED/STAGED
+            # months whose sha256 matches audit.source_manifest; never jumps gaps or marks
+            # unverified/changed checkpoints COMPLETED.
             manifest_rows = con.execute(
                 """
                 SELECT m.year_month, m.sha256, c.status, c.sha256
@@ -101,31 +107,42 @@ def commit_watermark(
             ).fetchall()
             contiguous_end: datetime | None = None
             for ym, m_sha, cp_status, cp_sha in manifest_rows:
+                ym_str = str(ym)
                 if (
                     cp_status is not None
                     and str(cp_status) in ("COMPLETED", "STAGED")
                     and str(cp_sha) == str(m_sha)
                 ):
-                    contiguous_end = datetime.fromisoformat(month_end_timestamp(str(ym)))
+                    contiguous_end = datetime.fromisoformat(month_end_timestamp(ym_str))
+                    if str(cp_status) == "STAGED":
+                        contiguous_staged_ids.append(year_month_to_file_id(ym_str))
                 else:
                     break
-            if contiguous_end is not None:
-                new_lset = max(new_lset, contiguous_end)
-                new_cet = max(new_cet, contiguous_end)
+            # Clamp new_lset/new_cet to contiguous_end (never jump past a PENDING/FAILED gap).
+            new_lset = max(current_lset, contiguous_end) if contiguous_end else current_lset
+            new_cet = max(current_cet, contiguous_end) if contiguous_end else current_cet
+        else:
+            new_lset = max(current_lset, batch_cet)
+            new_cet = max(current_cet, batch_cet)
         now_ts = utc_now_naive()
 
         con.execute("BEGIN TRANSACTION;")
         try:
             if commit_all_staged:
-                updated_rows = con.execute(
-                    """
-                    UPDATE audit.file_checkpoint
-                    SET status = 'COMPLETED', batch_id = ?, updated_at = ?
-                    WHERE status = 'STAGED'
-                    RETURNING source_file_id
-                    """,
-                    [batch_id, now_ts],
-                ).fetchall()
+                if contiguous_staged_ids:
+                    id_placeholders = ", ".join("?" for _ in contiguous_staged_ids)
+                    updated_rows = con.execute(
+                        f"""
+                        UPDATE audit.file_checkpoint
+                        SET status = 'COMPLETED', updated_at = ?
+                        WHERE status = 'STAGED'
+                          AND source_file_id IN ({id_placeholders})
+                        RETURNING source_file_id
+                        """,
+                        [now_ts, *contiguous_staged_ids],
+                    ).fetchall()
+                else:
+                    updated_rows = []
             else:
                 updated_rows = con.execute(
                     """
@@ -154,6 +171,22 @@ def commit_watermark(
                 """,
                 [now_ts, batch_id],
             )
+            if commit_all_staged:
+                # Close out intermediate STAGED batches whose staged checkpoints are all COMPLETED.
+                con.execute(
+                    """
+                    UPDATE audit.etl_batch b
+                    SET status = 'COMPLETED', finished_at = ?
+                    WHERE b.status = 'STAGED'
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM audit.file_checkpoint c
+                          WHERE c.batch_id = b.batch_id
+                            AND c.status != 'COMPLETED'
+                      )
+                    """,
+                    [now_ts],
+                )
             log_etl_step(
                 con,
                 batch_id,
@@ -197,6 +230,7 @@ def commit_watermark_block(*args: Any, **kwargs: Any) -> dict[str, Any]:
         str(test_gate["batch_id"]),
         source_name=str(kwargs.get("source_name", SOURCE_NAME)),
         commit_all_staged=bool(kwargs.get("commit_all_staged", False)),
+        allow_warnings=bool(kwargs.get("allow_warnings", False)),
         db_path=kwargs.get("db_path"),
         temp_dir=kwargs.get("temp_dir"),
         memory_limit=kwargs.get("memory_limit"),

@@ -6,7 +6,7 @@ SELECT
     f.dropoff_location_key,
     CAST(f.pickup_location_key = f.dropoff_location_key AS BOOLEAN) AS is_self_loop,
     CAST(
-        f.pickup_location_key IN (264, 265) OR f.dropoff_location_key IN (264, 265)
+        f.pickup_location_key IN (0, 264, 265) OR f.dropoff_location_key IN (0, 264, 265)
         AS BOOLEAN
     ) AS has_unmapped_zone,
     CAST(SUM(f.valid_trip_count) AS BIGINT) AS valid_trip_count,

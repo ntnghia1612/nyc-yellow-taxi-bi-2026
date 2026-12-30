@@ -1,3 +1,6 @@
+-- Phase 4 note: dropoff_date_key joins dim_date without filtering is_analysis_window, so
+-- cross-boundary drop-offs emit '2026-01' (771) and 'Missing' (3) drop-off events.
+-- Handle explicitly on Phase 4 year_month slicers/footnotes.
 {{ config(materialized='table', schema='olap') }}
 
 WITH pickup_events AS (

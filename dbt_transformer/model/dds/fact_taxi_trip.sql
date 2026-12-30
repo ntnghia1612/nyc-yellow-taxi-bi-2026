@@ -1,3 +1,5 @@
+-- WARNING: DO NOT run `dbt run --full-refresh` against a multi-month dds.fact_taxi_trip!
+-- stage.clean_trip holds only the latest batch (<= 2 months); --full-refresh wipes prior months.
 {{
     config(
         materialized='incremental',
@@ -28,11 +30,11 @@ WITH src AS (
             ELSE 6
         END AS dist_idx,
         CASE
-            WHEN c.store_and_fwd_flag = 'N' THEN 1
-            WHEN c.store_and_fwd_flag = 'Y' THEN 2
+            WHEN UPPER(TRIM(c.store_and_fwd_flag)) = 'N' THEN 1
+            WHEN UPPER(TRIM(c.store_and_fwd_flag)) = 'Y' THEN 2
             ELSE 3
         END AS saf_idx,
-        CAST(CURRENT_TIMESTAMP AS TIMESTAMP) AS load_ts
+        CAST(timezone('UTC', CURRENT_TIMESTAMP) AS TIMESTAMP) AS load_ts
     FROM {{ source('stage', 'clean_trip') }} c
 )
 SELECT

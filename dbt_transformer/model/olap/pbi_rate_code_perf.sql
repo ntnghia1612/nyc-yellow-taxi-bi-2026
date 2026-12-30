@@ -1,3 +1,5 @@
+-- Phase 4 reminder: is_low_sample_tip / is_low_sample_speed reflect year_month x rate_code_key
+-- grain only. DAX measures MUST recompute n < 100 dynamically across multi-month selections.
 {{ config(materialized='table', schema='olap') }}
 
 SELECT

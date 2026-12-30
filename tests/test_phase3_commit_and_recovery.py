@@ -19,7 +19,7 @@ import yaml
 from shapely.geometry import Polygon
 
 from custom.commit_watermark import commit_watermark, commit_watermark_block
-from custom.dw_config import INITIAL_WATERMARK, REPO_ROOT, connect_duckdb
+from custom.dw_config import INITIAL_WATERMARK, REPO_ROOT, connect_duckdb, utc_now_naive
 from custom.init_duckdb import init_duckdb
 from custom.log_dbt_test_results import log_dbt_test_results
 from data_exporters.duckdbloader import stage_batch_to_duckdb
@@ -27,6 +27,7 @@ from data_loaders.get_lset_cet import select_batch
 from data_loaders.load_manifest import sync_manifest
 from data_loaders.load_reference_data import load_reference_tables
 from data_loaders.load_yellow_trips import build_staging_plan
+from script.run_pipeline_local import run_pipeline
 from transformers.clean_stage import clean_stage
 
 
@@ -319,41 +320,67 @@ def test_fi01_fi02_fi03_fi04_full_dbt_and_recovery(tmp_path: Path) -> None:
     try:
         assert con.execute("SELECT COUNT(*) FROM dds.fact_taxi_trip").fetchone()[0] == 5
         assert con.execute(
+            "SELECT DISTINCT status FROM audit.file_checkpoint ORDER BY 1"
+        ).fetchall() == [("STAGED",)]
+        assert con.execute(
             "SELECT lset FROM etl.metadata"
         ).fetchone()[0].isoformat(sep=" ") == INITIAL_WATERMARK
     finally:
         con.close()
 
-    # FI-03: inject artificial failed dbt test result -> commit_watermark MUST block.
-    fake_rr = tmp_path / "fail_run_results.json"
-    fake_rr.write_text(
+    # FI-03a: artificial WARN result MUST also be blocked by default strict gate (100% PASS).
+    warn_rr = tmp_path / "warn_run_results.json"
+    warn_rr.write_text(
         json.dumps(
             {
                 "results": [
                     {
-                        "unique_id": "test.nyc_taxi_bi.fake_inv_fail",
-                        "status": "fail",
+                        "unique_id": "test.nyc_taxi_bi.fake_warn",
+                        "status": "warn",
                         "failures": 1,
-                        "execution_time": 0.05,
+                        "execution_time": 0.02,
                     }
                 ]
             }
         ),
         encoding="utf-8",
     )
-    fail_gate = log_dbt_test_results(
+    warn_gate = log_dbt_test_results(
         b2["batch_id"],
-        run_results_path=fake_rr,
+        run_results_path=warn_rr,
         manifest_path=target_dir / "manifest.json",
         db_path=db_path,
         temp_dir=temp_dir,
         fail_on_error=False,
     )
-    assert fail_gate["all_passed"] is False
-    with pytest.raises(RuntimeError, match="Refusing to commit watermark"):
-        commit_watermark_block(fail_gate, db_path=db_path, temp_dir=temp_dir)
+    assert warn_gate["all_passed"] is False and warn_gate["warned_tests"] == 1
     with pytest.raises(RuntimeError, match="Watermark commit blocked"):
         commit_watermark(b2["batch_id"], db_path=db_path, temp_dir=temp_dir)
+
+    # FI-03b: real failing dbt test (corrupt total_amount_ex_cbd -> NULL on 1 row) blocks commit.
+    con = connect_duckdb(db_path, temp_dir=temp_dir)
+    try:
+        con.execute(
+            "UPDATE dds.fact_taxi_trip SET total_amount_ex_cbd = NULL "
+            "WHERE source_file_id = 202402 AND source_row_number = 1"
+        )
+    finally:
+        con.close()
+    real_fail = _run_dbt_cmd(
+        ["test", "--select", "dq15_cbd_ex_cbd_math"], db_path, temp_dir, target_dir
+    )
+    assert real_fail.returncode != 0
+    real_fail_gate = log_dbt_test_results(
+        b2["batch_id"],
+        run_results_path=target_dir / "run_results.json",
+        manifest_path=target_dir / "manifest.json",
+        db_path=db_path,
+        temp_dir=temp_dir,
+        fail_on_error=False,
+    )
+    assert real_fail_gate["all_passed"] is False
+    with pytest.raises(RuntimeError, match="Refusing to commit watermark"):
+        commit_watermark_block(real_fail_gate, db_path=db_path, temp_dir=temp_dir)
 
     con = connect_duckdb(db_path, temp_dir=temp_dir, read_only=True)
     try:
@@ -372,8 +399,10 @@ def test_fi01_fi02_fi03_fi04_full_dbt_and_recovery(tmp_path: Path) -> None:
         build_staging_plan(b3, landing_dir=landing, db_path=db_path, temp_dir=temp_dir)
     )
     stage_batch_to_duckdb(p3, db_path=db_path, temp_dir=temp_dir)
+    before_fact_utc = utc_now_naive()
     assert _run_dbt_cmd(["run", "--select", "fact_taxi_trip", "path:model/olap"],
                         db_path, temp_dir, target_dir).returncode == 0
+    after_fact_utc = utc_now_naive()
     test_proc = _run_dbt_cmd(["test"], db_path, temp_dir, target_dir)
     assert test_proc.returncode == 0, f"dbt test failed:\n{test_proc.stdout}\n{test_proc.stderr}"
 
@@ -452,8 +481,95 @@ def test_fi01_fi02_fi03_fi04_full_dbt_and_recovery(tmp_path: Path) -> None:
         assert con.execute(
             "SELECT COUNT(*) FROM dds.fact_taxi_trip WHERE dropoff_date_key = 0"
         ).fetchone()[0] == 1
+        # Verify dw_created_at was written as naive UTC (not local UTC+7).
+        dw_ts = con.execute(
+            "SELECT dw_created_at FROM dds.fact_taxi_trip WHERE source_file_id = 202402 LIMIT 1"
+        ).fetchone()[0]
+        assert before_fact_utc <= dw_ts <= after_fact_utc
     finally:
         con.close()
+
+
+def test_commit_all_staged_respects_contiguous_prefix_and_preserves_batch_id(
+    tmp_path: Path,
+) -> None:
+    db_path = tmp_path / "gap.duckdb"
+    temp_dir = tmp_path / "tmp"
+    init_duckdb(db_path=db_path, temp_dir=temp_dir)
+    con = connect_duckdb(db_path, temp_dir=temp_dir)
+    try:
+        ts = datetime(2026, 1, 1, 0, 0, 0)
+        con.executemany(
+            """
+            INSERT INTO audit.source_manifest
+            VALUES (?, 'yellow_trip', ?, 'https://x', NULL, 10, 1, '[]', ?, ?)
+            """,
+            [
+                ("yellow_tripdata_2024-01.parquet", "2024-01", "sha_jan", ts),
+                ("yellow_tripdata_2024-02.parquet", "2024-02", "sha_feb", ts),
+                ("yellow_tripdata_2024-03.parquet", "2024-03", "sha_mar", ts),
+            ],
+        )
+        con.executemany(
+            "INSERT INTO audit.etl_batch VALUES (?, ?, NULL, 'STAGED', ?, ?, 1)",
+            [
+                ("LOAD_A", ts, ts, datetime(2024, 1, 31, 23, 59, 59)),
+                ("LOAD_B", ts, ts, datetime(2024, 3, 31, 23, 59, 59)),
+            ],
+        )
+        con.executemany(
+            "INSERT INTO audit.file_checkpoint VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                (202401, "yellow_tripdata_2024-01.parquet", "sha_jan", "STAGED", "LOAD_A", ts),
+                (
+                    202402,
+                    "yellow_tripdata_2024-02.parquet",
+                    "sha_feb",
+                    "PENDING",
+                    "MANIFEST_SYNC",
+                    ts,
+                ),
+                (202403, "yellow_tripdata_2024-03.parquet", "sha_mar", "STAGED", "LOAD_B", ts),
+            ],
+        )
+        con.execute(
+            "INSERT INTO audit.test_log VALUES (1, 'LOAD_B', 't1', 'm1', 'PASS', 0, 0.1, ?)",
+            [ts],
+        )
+    finally:
+        con.close()
+
+    res = commit_watermark(
+        "LOAD_B", commit_all_staged=True, db_path=db_path, temp_dir=temp_dir
+    )
+    assert res["completed_file_ids"] == [202401]
+    assert res["lset_committed"] == "2024-01-31 23:59:59"
+
+    con = connect_duckdb(db_path, temp_dir=temp_dir, read_only=True)
+    try:
+        cps = con.execute(
+            "SELECT source_file_id, status, batch_id FROM audit.file_checkpoint ORDER BY 1"
+        ).fetchall()
+        assert cps == [
+            (202401, "COMPLETED", "LOAD_A"),  # preserved original staging batch_id!
+            (202402, "PENDING", "MANIFEST_SYNC"),
+            (202403, "STAGED", "LOAD_B"),  # NOT marked COMPLETED past the gap!
+        ]
+        batch_a = con.execute(
+            "SELECT status FROM audit.etl_batch WHERE batch_id = 'LOAD_A'"
+        ).fetchone()[0]
+        assert batch_a == "COMPLETED"
+    finally:
+        con.close()
+
+
+def test_runner_validates_cli_args() -> None:
+    with pytest.raises(ValueError, match="batch_size"):
+        run_pipeline(batch_size=0)
+    with pytest.raises(ValueError, match="max_batches"):
+        run_pipeline(max_batches=0)
+    with pytest.raises(ValueError, match="Month out of range"):
+        run_pipeline(only_year_months=["2024-13"])
 
 
 def test_mage_dag_metadata_enforces_watermark_order() -> None:
@@ -478,6 +594,15 @@ def test_mage_dag_metadata_enforces_watermark_order() -> None:
         "commit_watermark",
     }
     assert expected.issubset(blocks.keys())
+    # Assert bidirectional upstream/downstream symmetry across all blocks.
+    for uuid, blk in blocks.items():
+        for up in blk["upstream_blocks"]:
+            assert uuid in blocks[up]["downstream_blocks"], f"{up} missing downstream {uuid}"
+        for down in blk["downstream_blocks"]:
+            assert uuid in blocks[down]["upstream_blocks"], f"{down} missing upstream {uuid}"
+        if blk["type"] == "custom":
+            assert blk["language"] == "python"
+            assert (REPO_ROOT / "custom" / f"{uuid}.py").exists(), f"Missing custom/{uuid}.py"
     assert "duckdbloader" in blocks["dbt_seed"]["upstream_blocks"]
     assert "dbt_snapshot" in blocks["dbt_run_dds"]["upstream_blocks"]
     assert "dbt_run_dds" in blocks["dbt_run_olap"]["upstream_blocks"]

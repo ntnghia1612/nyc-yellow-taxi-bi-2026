@@ -40,6 +40,7 @@ blocks:
     downstream_blocks:
       - load_reference_data
       - load_yellow_trips
+      - log_dbt_test_results
     executor_config: null
     executor_type: local_python
     has_callback: false
@@ -128,105 +129,90 @@ blocks:
 
   - all_upstream_blocks_executed: false
     color: null
-    configuration:
-      dbt_command: seed
-      dbt_profile_target: dev
-      dbt_project_name: dbt_transformer
+    configuration: {}
     downstream_blocks:
       - dbt_snapshot
     executor_config: null
     executor_type: local_python
     has_callback: false
-    language: sql
+    language: python
     name: dbt_seed
     retry_config: null
     status: not_executed
     timeout: null
-    type: dbt
+    type: custom
     upstream_blocks:
       - duckdbloader
     uuid: dbt_seed
 
   - all_upstream_blocks_executed: false
     color: null
-    configuration:
-      dbt_command: snapshot
-      dbt_profile_target: dev
-      dbt_project_name: dbt_transformer
+    configuration: {}
     downstream_blocks:
       - dbt_run_dds
     executor_config: null
     executor_type: local_python
     has_callback: false
-    language: sql
+    language: python
     name: dbt_snapshot
     retry_config: null
     status: not_executed
     timeout: null
-    type: dbt
+    type: custom
     upstream_blocks:
       - dbt_seed
     uuid: dbt_snapshot
 
   - all_upstream_blocks_executed: false
     color: null
-    configuration:
-      dbt_command: run --select path:model/dds
-      dbt_profile_target: dev
-      dbt_project_name: dbt_transformer
+    configuration: {}
     downstream_blocks:
       - dbt_run_olap
     executor_config: null
     executor_type: local_python
     has_callback: false
-    language: sql
+    language: python
     name: dbt_run_dds
     retry_config: null
     status: not_executed
     timeout: null
-    type: dbt
+    type: custom
     upstream_blocks:
       - dbt_snapshot
     uuid: dbt_run_dds
 
   - all_upstream_blocks_executed: false
     color: null
-    configuration:
-      dbt_command: run --select path:model/olap
-      dbt_profile_target: dev
-      dbt_project_name: dbt_transformer
+    configuration: {}
     downstream_blocks:
       - dbt_test
     executor_config: null
     executor_type: local_python
     has_callback: false
-    language: sql
+    language: python
     name: dbt_run_olap
     retry_config: null
     status: not_executed
     timeout: null
-    type: dbt
+    type: custom
     upstream_blocks:
       - dbt_run_dds
     uuid: dbt_run_olap
 
   - all_upstream_blocks_executed: false
     color: null
-    configuration:
-      dbt_command: test
-      dbt_profile_target: dev
-      dbt_project_name: dbt_transformer
+    configuration: {}
     downstream_blocks:
       - log_dbt_test_results
     executor_config: null
     executor_type: local_python
     has_callback: false
-    language: sql
+    language: python
     name: dbt_test
     retry_config: null
     status: not_executed
     timeout: null
-    type: dbt
+    type: custom
     upstream_blocks:
       - dbt_run_olap
     uuid: dbt_test
@@ -270,7 +256,7 @@ blocks:
 callbacks: []
 conditionals: []
 data_integration: null
-description: "NYC Yellow Taxi 2024-2025 BI ETL DAG (Stage -> dbt snapshot/dds/olap -> dbt test -> log_dbt_test_results -> commit_watermark)"
+description: "NYC Yellow Taxi 2024-2025 BI ETL DAG (Stage -> custom/dbt_*.py wrappers targeting repo-root dbt_transformer/ -> log_dbt_test_results -> commit_watermark)"
 executor_config: null
 executor_count: 1
 executor_type: null

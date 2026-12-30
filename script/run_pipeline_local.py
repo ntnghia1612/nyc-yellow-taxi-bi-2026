@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import os
-import subprocess
 import sys
 import time
 from collections.abc import Sequence
@@ -15,10 +13,13 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from custom.commit_watermark import commit_watermark  # noqa: E402
+from custom.dbt_runner import run_dbt_command  # noqa: E402
 from custom.dw_config import (  # noqa: E402
     MAX_TRIP_FILES_PER_BATCH,
     connect_duckdb,
     get_settings,
+    mark_batch_failed,
+    year_month_to_file_id,
 )
 from custom.init_duckdb import init_duckdb  # noqa: E402
 from custom.log_dbt_test_results import log_dbt_test_results  # noqa: E402
@@ -36,38 +37,17 @@ def _run_dbt(
     db_path: Path,
     temp_dir: Path,
     memory_limit: str,
+    clear_run_results: bool = False,
     check: bool = True,
-) -> subprocess.CompletedProcess[str]:
-    env = os.environ.copy()
-    env["DUCKDB_PATH"] = str(db_path.resolve())
-    env["DUCKDB_TEMP_DIR"] = str(temp_dir.resolve())
-    env["DUCKDB_MEMORY_LIMIT"] = memory_limit
-
-    cmd = [
-        sys.executable,
-        "-m",
-        "dbt.cli.main",
-        *args,
-        "--project-dir",
-        str(REPO_ROOT / "dbt_transformer"),
-        "--profiles-dir",
-        str(REPO_ROOT / "dbt_transformer"),
-    ]
-    print(f"[dbt] {' '.join(args)}", flush=True)
-    proc = subprocess.run(
-        cmd,
-        cwd=str(REPO_ROOT),
-        env=env,
-        text=True,
-        capture_output=True,
+):
+    return run_dbt_command(
+        args,
+        db_path=db_path,
+        temp_dir=temp_dir,
+        memory_limit=memory_limit,
+        clear_run_results=clear_run_results,
+        check=check,
     )
-    if proc.stdout:
-        print(proc.stdout.rstrip(), flush=True)
-    if proc.stderr:
-        print(proc.stderr.rstrip(), file=sys.stderr, flush=True)
-    if check and proc.returncode != 0:
-        raise RuntimeError(f"dbt command failed (exit={proc.returncode}): {' '.join(args)}")
-    return proc
 
 
 def _list_pending_months(db_path: Path, temp_dir: Path) -> list[str]:
@@ -112,7 +92,19 @@ def run_pipeline(
     memory_limit: str | None = None,
     landing_dir: Path | None = None,
 ) -> dict[str, object]:
-    """Execute full DAG: init -> manifest -> ref -> staged batches -> dbt -> test -> commit."""
+    """Execute full DAG: init -> manifest -> ref -> staged batches -> dbt -> test -> commit.
+
+    WARNING: Never run ``dbt run --full-refresh`` after a multi-month backfill;
+    ``stage.clean_trip`` holds only the latest batch (<= 2 months).
+    """
+    if batch_size < 1:
+        raise ValueError(f"batch_size must be >= 1, got {batch_size}")
+    if max_batches is not None and max_batches < 1:
+        raise ValueError(f"max_batches must be >= 1, got {max_batches}")
+    if only_year_months is not None:
+        for ym in only_year_months:
+            year_month_to_file_id(ym)
+
     t0 = time.perf_counter()
     settings = get_settings(REPO_ROOT)
     resolved_db = db_path or settings.duckdb_path
@@ -138,10 +130,11 @@ def run_pipeline(
     )
     print(f"[runner] load_manifest: {man_res}", flush=True)
 
+    pending_set = set(_list_pending_months(resolved_db, resolved_temp))
     if only_year_months is not None:
-        target_months = list(only_year_months)
+        target_months = [ym for ym in only_year_months if ym in pending_set]
     else:
-        target_months = _list_pending_months(resolved_db, resolved_temp)
+        target_months = sorted(pending_set)
 
     if not target_months:
         print("[runner] No pending/changed months to process (NO_OP).", flush=True)
@@ -221,9 +214,21 @@ def run_pipeline(
         run_full_olap_and_commit = (not olap_on_final_batch) or is_final
         if run_full_olap_and_commit:
             _run_dbt(["run", "--select", "path:model/olap"], **dbt_env_kwargs)
-            test_proc = _run_dbt(["test"], check=False, **dbt_env_kwargs)
+            rr_path = REPO_ROOT / "dbt_transformer" / "target" / "run_results.json"
+            test_proc = _run_dbt(["test"], clear_run_results=True, check=False, **dbt_env_kwargs)
+            if not rr_path.exists():
+                con = connect_duckdb(resolved_db, temp_dir=resolved_temp, memory_limit=resolved_mem)
+                try:
+                    mark_batch_failed(con, batch["batch_id"])
+                finally:
+                    con.close()
+                raise RuntimeError(
+                    f"dbt test exited with {test_proc.returncode} without writing fresh "
+                    f"{rr_path}; watermark commit blocked."
+                )
             gate = log_dbt_test_results(
                 batch["batch_id"],
+                run_results_path=rr_path,
                 db_path=resolved_db,
                 temp_dir=resolved_temp,
                 memory_limit=resolved_mem,

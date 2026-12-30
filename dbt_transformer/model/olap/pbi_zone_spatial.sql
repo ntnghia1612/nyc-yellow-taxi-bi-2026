@@ -1,3 +1,6 @@
+-- Phase 4 note: dropoff_date_key joins dim_date without filtering is_analysis_window, so
+-- cross-boundary drop-offs from Dec 2025 trips emit '2026-01' (771) and 'Missing' (3) rows
+-- with 0 pickups and $0 revenue. Handle explicitly on Phase 4 year_month slicers/footnotes.
 {{ config(materialized='table', schema='olap') }}
 
 WITH pickup_agg AS (
