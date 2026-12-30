@@ -1,0 +1,245 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "SCD0 calendar dimension (2024-01-01 to 2026-01-01 + key 0 Missing)."
+    columns:
+      - name: date_key
+        tests: [unique, not_null]
+      - name: is_analysis_window
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+      - name: days_in_month
+        tests: [not_null]
+
+  - name: dim_time
+    description: "SCD0 minute-of-day dimension (0..1439 + key 0 Missing)."
+    columns:
+      - name: time_key
+        tests: [unique, not_null]
+      - name: time_period
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - 'Missing'
+                  - 'Early Morning (00–05)'
+                  - 'Morning (06–11)'
+                  - 'Afternoon (12–16)'
+                  - 'Evening (17–20)'
+                  - 'Night (21–23)'
+
+  - name: dim_location
+    description: "SCD1 taxi zone dimension (265 TLC zones + key 0 Missing; 5 NYC boroughs explicit)."
+    columns:
+      - name: location_key
+        tests: [unique, not_null]
+      - name: location_group
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - 'Missing'
+                  - 'Manhattan'
+                  - 'Queens'
+                  - 'Brooklyn'
+                  - 'Bronx'
+                  - 'Staten Island'
+                  - 'EWR'
+                  - 'Unknown'
+                  - 'Outside NYC'
+      - name: is_airport
+        tests: [not_null]
+      - name: has_geometry
+        tests: [not_null]
+
+  - name: dim_location_geometry
+    description: "Geometry outrigger (263 polygons in EPSG:4326; centroids computed in EPSG:2263)."
+    columns:
+      - name: location_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: wkt_epsg4326
+        tests: [not_null]
+      - name: geometry_type
+        tests: [not_null]
+      - name: centroid_lat
+        tests: [not_null]
+      - name: centroid_lon
+        tests: [not_null]
+
+  - name: dim_trip_profile
+    description: "SCD0 junk dimension (4 passenger groups x 6 distance bands x 3 store_and_fwd_flag + key 0)."
+    columns:
+      - name: trip_profile_key
+        tests: [unique, not_null]
+      - name: passenger_group
+        tests: [not_null]
+      - name: distance_band
+        tests: [not_null]
+      - name: store_and_fwd_flag
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['N', 'Y', 'Missing']
+
+  - name: fact_taxi_trip
+    description: "Single trip-grain fact table with 11 keys, DECIMAL(18,2) money, 8 KPI masks, 11 atomic flags, and 12-level primary_dq_reason."
+    columns:
+      - name: trip_key
+        tests: [unique, not_null]
+      - name: pickup_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: dropoff_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: pickup_time_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_time')
+                field: time_key
+      - name: dropoff_time_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_time')
+                field: time_key
+      - name: pickup_location_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: dropoff_location_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: vendor_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_vendor')
+                field: vendor_key
+      - name: rate_code_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_rate_code')
+                field: rate_code_key
+      - name: payment_type_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_payment_type')
+                field: payment_type_key
+      - name: trip_profile_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_trip_profile')
+                field: trip_profile_key
+      - name: recorded_trip_count
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1]
+      - name: valid_trip_count
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: revenue_eligible_count
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: passenger_eligible_count
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: speed_eligible_count
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: tip_eligible_count
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: pickup_eligible_count
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: dropoff_eligible_count
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: is_invalid_trip
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: quality_issue_count
+        tests: [not_null]
+      - name: primary_dq_reason
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - 'DURATION_INVALID'
+                  - 'NEGATIVE_OR_ZERO_TOTAL'
+                  - 'NEGATIVE_FARE'
+                  - 'AMOUNT_OVER_CAP'
+                  - 'DISTANCE_NONPOSITIVE'
+                  - 'DISTANCE_OUTLIER'
+                  - 'SPEED_OUTLIER'
+                  - 'SUSPECTED_DUPLICATE'
+                  - 'PASSENGER_UNKNOWN'
+                  - 'FEE_COMPONENT_MISSING'
+                  - 'TOTAL_INCONSISTENT'
+                  - 'CLEAN'

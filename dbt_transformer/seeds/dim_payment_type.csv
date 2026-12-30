@@ -1,0 +1,9 @@
+payment_type_key,payment_type_id,payment_type_name,payment_group
+0,,Missing,Missing
+1,0,Flex Fare trip,Flex Fare
+2,1,Credit card,Card
+3,2,Cash,Cash
+4,3,No charge,Non-Revenue
+5,4,Dispute,Non-Revenue
+6,5,Unknown,Unknown
+7,6,Voided trip,Non-Revenue

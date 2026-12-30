@@ -1,0 +1,279 @@
+blocks:
+  - all_upstream_blocks_executed: true
+    color: teal
+    configuration: {}
+    downstream_blocks:
+      - load_manifest
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: init_duckdb
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: custom
+    upstream_blocks: []
+    uuid: init_duckdb
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - get_lset_cet
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: load_manifest
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: data_loader
+    upstream_blocks:
+      - init_duckdb
+    uuid: load_manifest
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - load_reference_data
+      - load_yellow_trips
+      - log_dbt_test_results
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: get_lset_cet
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: data_loader
+    upstream_blocks:
+      - load_manifest
+    uuid: get_lset_cet
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - duckdbloader
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: load_reference_data
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: data_loader
+    upstream_blocks:
+      - get_lset_cet
+    uuid: load_reference_data
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - clean_stage
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: load_yellow_trips
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: data_loader
+    upstream_blocks:
+      - get_lset_cet
+    uuid: load_yellow_trips
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - duckdbloader
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: clean_stage
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: transformer
+    upstream_blocks:
+      - load_yellow_trips
+    uuid: clean_stage
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - dbt_seed
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: duckdbloader
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: data_exporter
+    upstream_blocks:
+      - load_reference_data
+      - clean_stage
+    uuid: duckdbloader
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - dbt_snapshot
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: dbt_seed
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: custom
+    upstream_blocks:
+      - duckdbloader
+    uuid: dbt_seed
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - dbt_run_dds
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: dbt_snapshot
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: custom
+    upstream_blocks:
+      - dbt_seed
+    uuid: dbt_snapshot
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - dbt_run_olap
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: dbt_run_dds
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: custom
+    upstream_blocks:
+      - dbt_snapshot
+    uuid: dbt_run_dds
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - dbt_test
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: dbt_run_olap
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: custom
+    upstream_blocks:
+      - dbt_run_dds
+    uuid: dbt_run_olap
+
+  - all_upstream_blocks_executed: false
+    color: null
+    configuration: {}
+    downstream_blocks:
+      - log_dbt_test_results
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: dbt_test
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: custom
+    upstream_blocks:
+      - dbt_run_olap
+    uuid: dbt_test
+
+  - all_upstream_blocks_executed: false
+    color: yellow
+    configuration: {}
+    downstream_blocks:
+      - commit_watermark
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: log_dbt_test_results
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: custom
+    upstream_blocks:
+      - get_lset_cet
+      - dbt_test
+    uuid: log_dbt_test_results
+
+  - all_upstream_blocks_executed: false
+    color: green
+    configuration: {}
+    downstream_blocks: []
+    executor_config: null
+    executor_type: local_python
+    has_callback: false
+    language: python
+    name: commit_watermark
+    retry_config: null
+    status: not_executed
+    timeout: null
+    type: custom
+    upstream_blocks:
+      - log_dbt_test_results
+    uuid: commit_watermark
+
+callbacks: []
+conditionals: []
+data_integration: null
+description: "NYC Yellow Taxi 2024-2025 BI ETL DAG (Stage -> custom/dbt_*.py wrappers targeting repo-root dbt_transformer/ -> log_dbt_test_results -> commit_watermark)"
+executor_config: null
+executor_count: 1
+executor_type: null
+extensions: {}
+name: nyc_taxi_bi_pipeline
+notification_config: {}
+remote_variables_dir: null
+retry_config: {}
+run_pipeline_in_one_process: false
+settings:
+  triggers: null
+tags:
+  - nyc-yellow-taxi
+  - bi-2026
+  - duckdb
+  - dbt
+type: python
+uuid: nyc_taxi_bi_pipeline
+variables_dir: /home/src/nyc_yellow_taxi_bi_2026/.mage_data
+widgets: []
