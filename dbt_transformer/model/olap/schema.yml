@@ -1,0 +1,265 @@
+version: 2
+
+models:
+  - name: cube_taxi_trip
+    description: "OLAP cube with ROLLUP(date) x CUBE(borough, vendor, payment_type, rate_code), both date_level and grouping_id."
+    tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns:
+              - date_level
+              - grouping_id
+              - year_number
+              - quarter_number
+              - month_number
+              - borough_name
+              - vendor_name
+              - payment_type_name
+              - rate_code_name
+    columns:
+      - name: date_level
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['All', 'Year', 'Quarter', 'Month']
+      - name: grouping_id
+        tests: [not_null]
+      - name: borough_name
+        tests: [not_null]
+      - name: vendor_name
+        tests: [not_null]
+      - name: payment_type_name
+        tests: [not_null]
+      - name: rate_code_name
+        tests: [not_null]
+      - name: recorded_trip_count
+        tests: [not_null]
+      - name: revenue_eligible_total
+        tests: [not_null]
+
+  - name: pbi_daily_kpi
+    description: "Daily KPI mart covering AR-B1, AR-B8, AR-A4."
+    columns:
+      - name: pickup_date_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: recorded_trip_count
+        tests: [not_null]
+      - name: revenue_eligible_total
+        tests: [not_null]
+
+  - name: pbi_monthly_decomp
+    description: "Pure year_month x rate_code_key decomposition mart covering AR-A2, AR-A3, AR-A4."
+    tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year_month, rate_code_key]
+    columns:
+      - name: year_month
+        tests: [not_null]
+      - name: rate_code_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_rate_code')
+                field: rate_code_key
+      - name: revenue_eligible_total
+        tests: [not_null]
+
+  - name: pbi_zone_vendor_time
+    description: "Date x Hour x Zone x Vendor mart covering AR-B2, AR-B6, AR-B8, AR-A5b."
+    tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [pickup_date_key, hour_number, pickup_location_key, vendor_key]
+    columns:
+      - name: pickup_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: pickup_location_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: vendor_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_vendor')
+                field: vendor_key
+      - name: hour_number
+        tests: [not_null]
+
+  - name: pbi_payment_zone_month
+    description: "Payment type x Zone x year_month mart covering AR-B3."
+    tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year_month, pickup_location_key, payment_type_key]
+    columns:
+      - name: year_month
+        tests: [not_null]
+      - name: pickup_location_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: payment_type_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_payment_type')
+                field: payment_type_key
+
+  - name: pbi_pickup_dropoff_time
+    description: "Pickup and drop-off events mart covering AR-B4 and AR-A5b (perf cols NULL on dropoff)."
+    tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [event_type, year_month, day_of_week, hour_number]
+    columns:
+      - name: event_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['pickup', 'dropoff']
+      - name: year_month
+        tests: [not_null]
+      - name: trip_event_count
+        tests: [not_null]
+
+  - name: pbi_trip_profile
+    description: "Passenger group x distance band x store_and_fwd x rate code mart covering AR-B5."
+    tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year_month, trip_profile_key, rate_code_key]
+    columns:
+      - name: trip_profile_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_trip_profile')
+                field: trip_profile_key
+      - name: rate_code_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_rate_code')
+                field: rate_code_key
+
+  - name: pbi_top_routes
+    description: "Directional PU -> DO route mart covering AR-B7."
+    tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year_month, pickup_location_key, dropoff_location_key]
+    columns:
+      - name: pickup_location_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: dropoff_location_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+
+  - name: pbi_rate_code_perf
+    description: "Rate code tip & speed additive components mart covering AR-A1."
+    tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year_month, rate_code_key]
+    columns:
+      - name: rate_code_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_rate_code')
+                field: rate_code_key
+      - name: is_low_sample_tip
+        tests: [not_null]
+      - name: is_low_sample_speed
+        tests: [not_null]
+
+  - name: pbi_zone_spatial
+    description: "Zone x year_month pickup and drop-off spatial mart covering AR-A5a and AR-B6."
+    tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [year_month, location_key]
+    columns:
+      - name: year_month
+        tests: [not_null]
+      - name: location_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: has_geometry
+        tests: [not_null]
+
+  - name: pbi_dq_audit
+    description: "Data quality audit mart covering AR-DQ."
+    tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns:
+              - year_month
+              - vendor_key
+              - payment_type_key
+              - borough_name
+              - primary_dq_reason
+              - is_invalid_trip
+    columns:
+      - name: vendor_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_vendor')
+                field: vendor_key
+      - name: payment_type_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_payment_type')
+                field: payment_type_key
+      - name: primary_dq_reason
+        tests: [not_null]
+      - name: is_invalid_trip
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]

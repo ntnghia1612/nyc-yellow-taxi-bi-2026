@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: stage
+    schema: stage
+    description: "Staging tables populated by Phase 2 Mage/DuckDB loaders (no direct Pandas trip loads)."
+    tables:
+      - name: yellow_trip
+      - name: taxi_zone
+      - name: taxi_zone_shape
+      - name: clean_trip
+
+  - name: etl
+    schema: etl
+    description: "Incremental watermark control schema."
+    tables:
+      - name: metadata
+
+  - name: audit
+    schema: audit
+    description: "Lineage, duplicate log, checkpoints, and observability tables."
+    tables:
+      - name: etl_batch
+      - name: etl_step_log
+      - name: source_manifest
+      - name: file_checkpoint
+      - name: test_log
+      - name: duplicate_log

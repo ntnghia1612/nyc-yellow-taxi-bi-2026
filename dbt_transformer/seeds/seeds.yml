@@ -1,0 +1,87 @@
+version: 2
+
+seeds:
+  - name: dim_vendor
+    description: "Conformed vendor dimension (SCD1 seed). Key 0 is reserved for Missing; CMT/VTS have is_core_vendor=1."
+    config:
+      schema: dds
+      column_types:
+        vendor_key: integer
+        vendor_id: integer
+        vendor_name: varchar
+        is_core_vendor: tinyint
+    columns:
+      - name: vendor_key
+        tests:
+          - unique
+          - not_null
+      - name: vendor_name
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Missing', 'CMT', 'VTS', 'Myle', 'Helix']
+      - name: is_core_vendor
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+  - name: dim_rate_code
+    description: "Conformed rate code dimension (SCD1 seed). RatecodeID 99 retains key 7 (never collapses to 0)."
+    config:
+      schema: dds
+      column_types:
+        rate_code_key: integer
+        rate_code_id: integer
+        rate_code_name: varchar
+        rate_group: varchar
+    columns:
+      - name: rate_code_key
+        tests:
+          - unique
+          - not_null
+      - name: rate_code_name
+        tests:
+          - not_null
+      - name: rate_group
+        tests:
+          - not_null
+
+  - name: dim_payment_type
+    description: "Conformed payment type dimension (SCD1 seed). Flex Fare (0) maps to key 1; Unknown (5) retains key 6."
+    config:
+      schema: dds
+      column_types:
+        payment_type_key: integer
+        payment_type_id: integer
+        payment_type_name: varchar
+        payment_group: varchar
+    columns:
+      - name: payment_type_key
+        tests:
+          - unique
+          - not_null
+      - name: payment_type_name
+        tests:
+          - not_null
+      - name: payment_group
+        tests:
+          - not_null
+
+  - name: us_federal_holidays
+    description: "Deterministic US federal holidays (2024-01-01 to 2026-01-01) generated via holidays==0.86."
+    config:
+      schema: stage
+      column_types:
+        full_date: date
+        holiday_name: varchar
+    columns:
+      - name: full_date
+        tests:
+          - unique
+          - not_null
+      - name: holiday_name
+        tests:
+          - not_null

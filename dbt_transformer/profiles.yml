@@ -9,10 +9,13 @@ nyc_taxi_bi:
       type: duckdb
       path: "{{ env_var('DUCKDB_PATH', 'data/duckdb/warehouse.duckdb') }}"
       schema: main
-      threads: 4
+      # Single thread gives heavy ~90M-row OLAP/test queries the full memory_limit budget.
+      threads: 1
       extensions:
         - parquet
-      settings:
+      # Use config_options (connection-level) instead of settings (per-cursor SET) so DuckDB 1.4+
+      # never raises "Cannot switch temporary directory after the current one has been used".
+      config_options:
         memory_limit: "{{ env_var('DUCKDB_MEMORY_LIMIT', '6GB') }}"
         temp_directory: "{{ env_var('DUCKDB_TEMP_DIR', 'data/duckdb/tmp') }}"
         preserve_insertion_order: false
